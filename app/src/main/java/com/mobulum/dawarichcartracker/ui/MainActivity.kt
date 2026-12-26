@@ -18,10 +18,15 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.os.LocaleListCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.mobulum.dawarichcartracker.BuildConfig
 import com.mobulum.dawarichcartracker.R
 import com.mobulum.dawarichcartracker.data.PointQueueDb
 import com.mobulum.dawarichcartracker.data.Prefs
@@ -69,6 +74,7 @@ class MainActivity : AppCompatActivity() {
     private var useApiKeyMode = false
     private var pendingOtpChallengeToken: String? = null
     private var pendingLoginStart = false
+    private var activeDemoMode: String? = null
 
     private val foregroundPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -97,9 +103,21 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        val rootScroll = findViewById<View>(R.id.root_scroll)
+        ViewCompat.setOnApplyWindowInsetsListener(rootScroll) { view, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime(),
+            )
+            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
         bindViews()
         setupListeners()
-        refreshUiMode()
+        if (!applyDebugDemoIntent(intent)) {
+            refreshUiMode()
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -110,8 +128,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (!applyDebugDemoIntent(intent)) {
+            refreshUiMode()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        if (activeDemoMode != null) return
         refreshUiMode()
         updatePermissionBanner()
         if (Prefs.isConfiguredAndEnabled(this) &&
@@ -120,6 +147,78 @@ class MainActivity : AppCompatActivity() {
         ) {
             startTrackingNow()
         }
+    }
+
+    private fun applyDebugDemoIntent(intent: Intent?): Boolean {
+        if (!BuildConfig.DEBUG || intent == null) return false
+
+        val localeTag = intent.getStringExtra("demo_locale")?.trim()
+        if (!localeTag.isNullOrEmpty()) {
+            val targetLocales = LocaleListCompat.forLanguageTags(localeTag)
+            if (AppCompatDelegate.getApplicationLocales().toLanguageTags() != targetLocales.toLanguageTags()) {
+                AppCompatDelegate.setApplicationLocales(targetLocales)
+            }
+        }
+
+        val demoMode = intent.getStringExtra("demo_mode")?.trim() ?: return false
+        activeDemoMode = demoMode
+
+        when (demoMode) {
+            "login" -> {
+                loginContainer.visibility = View.VISIBLE
+                statusContainer.visibility = View.GONE
+                textLoginError.visibility = View.GONE
+                inputServerUrl.setText("")
+                inputDeviceId.setText("car-tablet")
+                inputEmail.setText("")
+                inputPassword.setText("")
+            }
+            "active" -> {
+                loginContainer.visibility = View.GONE
+                statusContainer.visibility = View.VISIBLE
+                permissionBanner.visibility = View.GONE
+                textServerInfo.text = "https://dawarich.example.com"
+                textAccountInfo.text = "driver@example.com  •  car-tablet"
+                TrackingState.update {
+                    TrackingStatus(
+                        mode = TrackerMode.ACTIVE_MOVING,
+                        isRunning = true,
+                        bufferedPoints = 0,
+                        uploadedCount = 1482L,
+                        lastFixTimeMs = System.currentTimeMillis(),
+                        lastUploadTimeMs = System.currentTimeMillis() - 3_000L,
+                        lastUploadError = "",
+                        lastSpeedKmh = 84f,
+                        lastAccuracyM = 3.4f,
+                    )
+                }
+            }
+            "offline" -> {
+                loginContainer.visibility = View.GONE
+                statusContainer.visibility = View.VISIBLE
+                permissionBanner.visibility = View.GONE
+                textServerInfo.text = "https://dawarich.example.com"
+                textAccountInfo.text = "driver@example.com  •  car-tablet"
+                TrackingState.update {
+                    TrackingStatus(
+                        mode = TrackerMode.OFFLINE_BUFFERING,
+                        isRunning = true,
+                        bufferedPoints = 42,
+                        uploadedCount = 1482L,
+                        lastFixTimeMs = System.currentTimeMillis(),
+                        lastUploadTimeMs = System.currentTimeMillis() - 48_000L,
+                        lastUploadError = "",
+                        lastSpeedKmh = 68f,
+                        lastAccuracyM = 4.1f,
+                    )
+                }
+            }
+            else -> {
+                activeDemoMode = null
+                return false
+            }
+        }
+        return true
     }
 
     private fun bindViews() {
