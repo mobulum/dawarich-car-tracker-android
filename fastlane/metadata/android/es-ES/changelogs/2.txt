@@ -1,0 +1,3 @@
+v1.0.1:
+- Corregidos los márgenes edge-to-edge de la barra de estado en Android 15/16
+- Mejorado el diseño horizontal en tablets (sw600dp) y la tipografía de estado

@@ -1,0 +1,3 @@
+v1.0.1 :
+- Correction des marges edge-to-edge sous la barre d'état sur Android 15/16
+- Amélioration de la mise en page tablette paysage (sw600dp) et de la typographie

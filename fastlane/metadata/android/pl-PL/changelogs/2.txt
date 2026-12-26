@@ -1,0 +1,3 @@
+v1.0.1:
+- Poprawiono marginesy edge-to-edge pod paskiem statusu i wycięciem ekranu na Androidzie 15/16
+- Ulepszono układ na tabletach w poziomie (sw600dp) i typografię ekranu statusu

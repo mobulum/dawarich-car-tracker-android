@@ -1,0 +1,3 @@
+v1.0.1:
+- Edge-to-Edge-Abstände für Statusleiste und Display-Aussparung unter Android 15/16 behoben
+- Verbessertes Querformat-Layout für Tablets (sw600dp) und Statustypografie
