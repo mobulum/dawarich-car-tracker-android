@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dawarich Car Tracker</string>
+    <string name="app_subtitle">1 Hz 自托管车载 GPS 记录器</string>
+
+    <string name="label_server_url">Dawarich 服务器地址</string>
+    <string name="hint_server_url">https://dawarich.example.com</string>
+    <string name="label_device_id">设备 ID</string>
+    <string name="hint_device_id">car-tablet</string>
+    <string name="label_email">邮箱</string>
+    <string name="hint_email">you@example.com</string>
+    <string name="label_password">密码</string>
+    <string name="hint_password">密码</string>
+    <string name="hint_api_key">Dawarich API 密钥</string>
+    <string name="hint_otp">2FA 验证码</string>
+    <string name="label_api_key_auth">API 密钥</string>
+
+    <string name="btn_sign_in_start">登录并开始</string>
+    <string name="btn_signing_in">正在登录…</string>
+    <string name="btn_use_api_key">改用 API 密钥</string>
+    <string name="btn_use_email_password">改用邮箱和密码</string>
+    <string name="btn_start">开始</string>
+    <string name="btn_stop">停止</string>
+    <string name="btn_sign_out">退出登录</string>
+    <string name="btn_continue">继续</string>
+    <string name="btn_allow_background_location">允许后台定位</string>
+    <string name="btn_disable_battery_opt">关闭电池优化</string>
+
+    <string name="status_stopped">已停止</string>
+    <string name="status_searching_gps">正在搜索 GPS</string>
+    <string name="status_active_moving">记录中 1 Hz</string>
+    <string name="status_stationary">驻车 30 秒</string>
+    <string name="status_offline_buffering">离线（缓存中）</string>
+    <string name="status_auth_error">认证失败</string>
+    <string name="status_no_permission">无权限</string>
+
+    <string name="fmt_gps_info">速度：%1$d km/h  •  精度：%2$s</string>
+    <string name="fmt_buffer_info">待上传：%1$d  •  已发送：%2$d</string>
+    <string name="fmt_last_upload">上次上传：%1$s</string>
+
+    <string name="banner_permissions_title">需要完成设置以确保后台持续记录</string>
+    <string name="bg_location_disclosure_title">后台位置信息访问</string>
+    <string name="bg_location_disclosure_message">Dawarich Car Tracker 会在应用关闭或设备开机后于后台获取位置信息，以便持续将车辆轨迹上传到你自己的 Dawarich 服务器。离线数据仅在本地缓存，绝不会发送给第三方。</string>
+
+    <string name="notification_channel_name">GPS 轨迹记录</string>
+    <string name="notification_channel_desc">显示车辆 GPS 连续记录状态</string>
+    <string name="notification_text_format">%1$s • 队列 %2$d • %3$d km/h</string>
+
+    <string name="error_server_required">请输入 Dawarich 服务器地址。</string>
+    <string name="error_credentials_required">请输入邮箱和密码。</string>
+    <string name="error_api_key_required">请输入 API 密钥。</string>
+    <string name="error_otp_required">请输入 2FA 验证码。</string>
+    <string name="msg_otp_required">需要双重验证，请输入 6 位验证码。</string>
+    <string name="error_location_permission_required">GPS 记录需要精确定位权限。</string>
+</resources>

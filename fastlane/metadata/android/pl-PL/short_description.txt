@@ -1,0 +1,1 @@
+Lekki logger GPS 1 Hz z buforem offline dla Twojego serwera Dawarich.

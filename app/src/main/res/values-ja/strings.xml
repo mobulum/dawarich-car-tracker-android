@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dawarich Car Tracker</string>
+    <string name="app_subtitle">1 Hz セルフホスト GPS ロガー</string>
+
+    <string name="label_server_url">Dawarich サーバー URL</string>
+    <string name="hint_server_url">https://dawarich.example.com</string>
+    <string name="label_device_id">デバイス ID</string>
+    <string name="hint_device_id">car-tablet</string>
+    <string name="label_email">メールアドレス</string>
+    <string name="hint_email">you@example.com</string>
+    <string name="label_password">パスワード</string>
+    <string name="hint_password">パスワード</string>
+    <string name="hint_api_key">Dawarich API キー</string>
+    <string name="hint_otp">2FA コード</string>
+    <string name="label_api_key_auth">API キー</string>
+
+    <string name="btn_sign_in_start">ログインして開始</string>
+    <string name="btn_signing_in">ログイン中…</string>
+    <string name="btn_use_api_key">API キーで接続</string>
+    <string name="btn_use_email_password">メールとパスワードでログイン</string>
+    <string name="btn_start">開始</string>
+    <string name="btn_stop">停止</string>
+    <string name="btn_sign_out">ログアウト</string>
+    <string name="btn_continue">続ける</string>
+    <string name="btn_allow_background_location">バックグラウンド位置情報を許可</string>
+    <string name="btn_disable_battery_opt">バッテリー最適化を無効化</string>
+
+    <string name="status_stopped">停止中</string>
+    <string name="status_searching_gps">GPS 測位中</string>
+    <string name="status_active_moving">記録中 1 Hz</string>
+    <string name="status_stationary">停車中 30 秒</string>
+    <string name="status_offline_buffering">オフライン (保存中)</string>
+    <string name="status_auth_error">認証エラー</string>
+    <string name="status_no_permission">権限なし</string>
+
+    <string name="fmt_gps_info">速度: %1$d km/h  •  精度: %2$s</string>
+    <string name="fmt_buffer_info">未送信: %1$d  •  送信済: %2$d</string>
+    <string name="fmt_last_upload">最終送信: %1$s</string>
+
+    <string name="banner_permissions_title">バックグラウンド記録を安定させるための設定が必要です</string>
+    <string name="bg_location_disclosure_title">バックグラウンド位置情報の利用</string>
+    <string name="bg_location_disclosure_message">Dawarich Car Tracker は、アプリを閉じている間や端末起動後も、設定した Dawarich サーバーへ車両ルートを継続的に送信するためバックグラウンドで位置情報を取得します。オフライン時は端末内にのみ一時保存され、第三者へ送信されることはありません。</string>
+
+    <string name="notification_channel_name">GPS トラッキング</string>
+    <string name="notification_channel_desc">車両 GPS ログ記録の状態を表示します</string>
+    <string name="notification_text_format">%1$s • 待機 %2$d • %3$d km/h</string>
+
+    <string name="error_server_required">Dawarich サーバー URL を入力してください。</string>
+    <string name="error_credentials_required">メールアドレスとパスワードを入力してください。</string>
+    <string name="error_api_key_required">API キーを入力してください。</string>
+    <string name="error_otp_required">2FA コードを入力してください。</string>
+    <string name="msg_otp_required">二要素認証が必要です。6 桁のコードを入力してください。</string>
+    <string name="error_location_permission_required">GPS 記録には正確な位置情報の権限が必要です。</string>
+</resources>

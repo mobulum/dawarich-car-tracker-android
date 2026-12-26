@@ -1,0 +1,6 @@
+Initial release (v1.0.0):
+- Adaptive 1 Hz driving / 30 s stationary GPS tracking via LocationManager
+- Offline SQLite (WAL) buffer with automatic batch uploads to Dawarich Overland API
+- Email/password (+ 2FA OTP) and API key authentication
+- Automatic start on boot and foreground service notification
+- Dark automotive UI in 9 languages

@@ -1,0 +1,20 @@
+Dawarich Car Tracker is a minimal, privacy-first Android GPS logger built specifically for cars and in-dash Android tablets connected to a self-hosted Dawarich instance.
+
+Instead of duplicating web dashboards or settings, the app does one job reliably: sign in once, start automatically when your vehicle powers on, and stream high-precision 1 Hz GPS tracks in batches with offline resilience.
+
+Key Features:
+- Adaptive 1 Hz Tracking: Records GPS points every 1 second while driving and automatically throttles to 30 seconds while stationary to keep your timeline clean.
+- Offline SQLite Queue: Points are stored locally in WAL-mode SQLite when passing through tunnels or areas without cellular coverage, then uploaded in batches automatically when connectivity returns.
+- Batch Uploads via Overland API: Sends GeoJSON batches to POST /api/v1/overland/batches to minimize HTTP overhead and proxy load.
+- No Google Play Services Required: Uses Android's native LocationManager (GPS_PROVIDER), ideal for Android tablets and car head units.
+- Auto-Start on Boot: Automatically resumes tracking as a foreground service after the device boots or the app updates.
+- Simple Authentication: Sign in with your Dawarich email and password (including 2FA OTP) or paste an API key directly.
+- Minimal Dark Automotive UI: High-contrast status screen with speed, GPS accuracy, buffered points, last upload time, and large touch controls.
+- Open Source & Private: Zero ads, zero analytics, zero third-party tracking. Location data is sent solely to the Dawarich server you configure.
+
+Requirements:
+- A self-hosted Dawarich server (or Dawarich Cloud account)
+- Android 8.0 or newer with a GPS receiver
+
+Source code: https://github.com/mobulum/dawarich-car-tracker-android
+Privacy policy: https://github.com/mobulum/dawarich-car-tracker-android/blob/main/PRIVACY_POLICY.md

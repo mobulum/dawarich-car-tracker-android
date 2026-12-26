@@ -1,0 +1,5 @@
+初回リリース (v1.0.0):
+- 走行時 1 Hz / 停車時 30 秒の GPS トラッキング (LocationManager)
+- オフライン SQLite (WAL) キューと Overland API バッチ送信
+- メール/パスワード (+ 2FA) および API キー認証
+- 起動時自動開始・9 言語対応ダーク UI

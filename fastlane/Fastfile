@@ -1,0 +1,97 @@
+default_platform(:android)
+
+platform :android do
+  desc "Run unit tests"
+  lane :test do
+    gradle(task: "testDebugUnitTest")
+  end
+
+  desc "Deploy screenshots to Google Play"
+  lane :screenshots do
+    upload_to_play_store(
+      track: "internal",
+      skip_upload_changelogs: true,
+      skip_upload_metadata: true,
+      skip_upload_images: false,
+      skip_upload_screenshots: false,
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      json_key: "#{Dir.pwd}/play-store-credentials.json"
+    )
+  end
+
+  desc "Deploy a new version to the Google Play Internal track"
+  lane :beta do
+    gradle(task: "app:bundleRelease", print_command: true)
+    upload_to_play_store(
+      track: "internal",
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_aab: false,
+      skip_upload_apk: true,
+      json_key: "#{Dir.pwd}/play-store-credentials.json"
+    )
+  end
+
+  desc "Deploy a new version with auto-incremented versionCode"
+  lane :betainc do
+    begin
+      previous_build_number = google_play_track_version_codes(
+        track: "internal",
+        json_key: "#{Dir.pwd}/play-store-credentials.json"
+      )[0]
+      new_version_code = previous_build_number + 1
+    rescue => e
+      UI.message("Could not fetch remote version code (#{e.message}), incrementing local gradle file.")
+      gradle_file = File.join(Dir.pwd, "..", "app", "build.gradle.kts")
+      content = File.read(gradle_file)
+      current_code = content[/versionCode\s*=\s*(\d+)/, 1].to_i
+      new_version_code = current_code + 1
+    end
+
+    gradle_file = File.join(Dir.pwd, "..", "app", "build.gradle.kts")
+    content = File.read(gradle_file)
+    File.write(gradle_file, content.gsub(/versionCode\s*=\s*\d+/, "versionCode = #{new_version_code}"))
+    UI.message("Set versionCode to #{new_version_code}")
+
+    gradle(task: "app:bundleRelease", print_command: false)
+    upload_to_play_store(
+      track: "internal",
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_aab: false,
+      skip_upload_apk: true,
+      json_key: "#{Dir.pwd}/play-store-credentials.json"
+    )
+  end
+
+  desc "Upload Play Store metadata texts"
+  lane :storetexts do
+    upload_to_play_store(
+      track: "internal",
+      skip_upload_metadata: false,
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: true,
+      json_key: "#{Dir.pwd}/play-store-credentials.json"
+    )
+  end
+
+  desc "Upload all store metadata, graphics (icon, feature graphic), and screenshots to Google Play"
+  lane :store do
+    upload_to_play_store(
+      track: "internal",
+      skip_upload_metadata: false,
+      skip_upload_images: false,
+      skip_upload_screenshots: false,
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_changelogs: true,
+      json_key: "#{Dir.pwd}/play-store-credentials.json"
+    )
+  end
+end

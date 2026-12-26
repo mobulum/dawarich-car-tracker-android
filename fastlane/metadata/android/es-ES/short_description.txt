@@ -1,0 +1,1 @@
+Registrador GPS 1 Hz ligero con búfer offline para servidores Dawarich.

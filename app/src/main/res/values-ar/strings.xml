@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dawarich Car Tracker</string>
+    <string name="app_subtitle">مسجل GPS خفيف بتردد 1 هرتز</string>
+
+    <string name="label_server_url">عنوان خادم Dawarich</string>
+    <string name="hint_server_url">https://dawarich.example.com</string>
+    <string name="label_device_id">معرّف الجهاز</string>
+    <string name="hint_device_id">car-tablet</string>
+    <string name="label_email">البريد الإلكتروني</string>
+    <string name="hint_email">you@example.com</string>
+    <string name="label_password">كلمة المرور</string>
+    <string name="hint_password">كلمة المرور</string>
+    <string name="hint_api_key">مفتاح API لـ Dawarich</string>
+    <string name="hint_otp">رمز 2FA</string>
+    <string name="label_api_key_auth">مفتاح API</string>
+
+    <string name="btn_sign_in_start">تسجيل الدخول والبدء</string>
+    <string name="btn_signing_in">جارٍ تسجيل الدخول…</string>
+    <string name="btn_use_api_key">استخدام مفتاح API</string>
+    <string name="btn_use_email_password">استخدام البريد وكلمة المرور</string>
+    <string name="btn_start">بدء</string>
+    <string name="btn_stop">إيقاف</string>
+    <string name="btn_sign_out">تسجيل الخروج</string>
+    <string name="btn_continue">متابعة</string>
+    <string name="btn_allow_background_location">السماح بالموقع في الخلفية</string>
+    <string name="btn_disable_battery_opt">تعطيل تحسين البطارية</string>
+
+    <string name="status_stopped">متوقف</string>
+    <string name="status_searching_gps">جارٍ البحث عن GPS</string>
+    <string name="status_active_moving">نشط 1 Hz</string>
+    <string name="status_stationary">متوقف مؤقتاً 30 ث</string>
+    <string name="status_offline_buffering">غير متصل (تخزين مؤقت)</string>
+    <string name="status_auth_error">خطأ في المصادقة</string>
+    <string name="status_no_permission">لا يوجد إذن</string>
+
+    <string name="fmt_gps_info">السرعة: %1$d كم/س  •  الدقة: %2$s</string>
+    <string name="fmt_buffer_info">في الذاكرة: %1$d  •  تم الإرسال: %2$d</string>
+    <string name="fmt_last_upload">آخر رفع: %1$s</string>
+
+    <string name="banner_permissions_title">إجراء مطلوب لتتبع مستقر في الخلفية</string>
+    <string name="bg_location_disclosure_title">الوصول إلى الموقع في الخلفية</string>
+    <string name="bg_location_disclosure_message">يجمع تطبيق Dawarich Car Tracker بيانات الموقع في الخلفية، حتى عند إغلاق التطبيق أو بعد تشغيل الجهاز، لتسجيل مسار مركبتك بشكل مستمر إلى خادم Dawarich الخاص بك. تُخزّن البيانات محلياً فقط عند انقطاع الاتصال ولا تُشارك مع أي طرف ثالث.</string>
+
+    <string name="notification_channel_name">تتبع GPS</string>
+    <string name="notification_channel_desc">يعرض حالة تسجيل مسار المركبة عبر GPS</string>
+    <string name="notification_text_format">%1$s • %2$d بالانتظار • %3$d كم/س</string>
+
+    <string name="error_server_required">يرجى إدخال عنوان خادم Dawarich.</string>
+    <string name="error_credentials_required">يرجى إدخال البريد الإلكتروني وكلمة المرور.</string>
+    <string name="error_api_key_required">يرجى إدخال مفتاح API.</string>
+    <string name="error_otp_required">يرجى إدخال رمز 2FA.</string>
+    <string name="msg_otp_required">المصادقة الثنائية مطلوبة. أدخل الرمز المكوّن من 6 أرقام.</string>
+    <string name="error_location_permission_required">إذن الموقع الدقيق مطلوب لتتبع GPS.</string>
+</resources>

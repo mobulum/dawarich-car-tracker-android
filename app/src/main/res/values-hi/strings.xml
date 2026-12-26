@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dawarich Car Tracker</string>
+    <string name="app_subtitle">1 Hz सेल्फ-होस्टेड GPS लॉगर</string>
+
+    <string name="label_server_url">Dawarich सर्वर URL</string>
+    <string name="hint_server_url">https://dawarich.example.com</string>
+    <string name="label_device_id">डिवाइस ID</string>
+    <string name="hint_device_id">car-tablet</string>
+    <string name="label_email">ईमेल</string>
+    <string name="hint_email">you@example.com</string>
+    <string name="label_password">पासवर्ड</string>
+    <string name="hint_password">पासवर्ड</string>
+    <string name="hint_api_key">Dawarich API कुंजी</string>
+    <string name="hint_otp">2FA कोड</string>
+    <string name="label_api_key_auth">API कुंजी</string>
+
+    <string name="btn_sign_in_start">साइन इन करें और शुरू करें</string>
+    <string name="btn_signing_in">साइन इन हो रहा है…</string>
+    <string name="btn_use_api_key">API कुंजी का उपयोग करें</string>
+    <string name="btn_use_email_password">ईमेल और पासवर्ड का उपयोग करें</string>
+    <string name="btn_start">शुरू करें</string>
+    <string name="btn_stop">रोकें</string>
+    <string name="btn_sign_out">साइन आउट</string>
+    <string name="btn_continue">जारी रखें</string>
+    <string name="btn_allow_background_location">बैकग्राउंड लोकेशन की अनुमति दें</string>
+    <string name="btn_disable_battery_opt">बैटरी ऑप्टिमाइज़ेशन बंद करें</string>
+
+    <string name="status_stopped">रुका हुआ</string>
+    <string name="status_searching_gps">GPS खोज रहा है</string>
+    <string name="status_active_moving">सक्रिय 1 Hz</string>
+    <string name="status_stationary">स्थिर 30 सेकंड</string>
+    <string name="status_offline_buffering">ऑफ़लाइन (बफ़र)</string>
+    <string name="status_auth_error">प्रमाणीकरण त्रुटि</string>
+    <string name="status_no_permission">अनुमति नहीं</string>
+
+    <string name="fmt_gps_info">गति: %1$d km/h  •  सटीकता: %2$s</string>
+    <string name="fmt_buffer_info">बफ़र में: %1$d  •  भेजे गए: %2$d</string>
+    <string name="fmt_last_upload">अंतिम अपलोड: %1$s</string>
+
+    <string name="banner_permissions_title">विश्वसनीय बैकग्राउंड ट्रैकिंग के लिए कार्रवाई आवश्यक है</string>
+    <string name="bg_location_disclosure_title">बैकग्राउंड लोकेशन एक्सेस</string>
+    <string name="bg_location_disclosure_message">Dawarich Car Tracker आपके वाहन के रूट को लगातार आपके Dawarich सर्वर पर भेजने के लिए बैकग्राउंड में लोकेशन डेटा एकत्र करता है, तब भी जब ऐप बंद हो या डिवाइस शुरू हो। ऑफ़लाइन होने पर डेटा केवल स्थानीय रूप से सहेजा जाता है और किसी तीसरे पक्ष के साथ साझा नहीं किया जाता।</string>
+
+    <string name="notification_channel_name">GPS ट्रैकिंग</string>
+    <string name="notification_channel_desc">वाहन GPS लॉगिंग स्थिति दिखाता है</string>
+    <string name="notification_text_format">%1$s • %2$d कतार में • %3$d km/h</string>
+
+    <string name="error_server_required">कृपया अपना Dawarich सर्वर URL दर्ज करें।</string>
+    <string name="error_credentials_required">कृपया ईमेल और पासवर्ड दर्ज करें।</string>
+    <string name="error_api_key_required">कृपया अपनी API कुंजी दर्ज करें।</string>
+    <string name="error_otp_required">कृपया अपना 2FA कोड दर्ज करें।</string>
+    <string name="msg_otp_required">दो-चरणीय प्रमाणीकरण आवश्यक है। 6 अंकों का कोड दर्ज करें।</string>
+    <string name="error_location_permission_required">GPS ट्रैकिंग के लिए सटीक लोकेशन अनुमति आवश्यक है।</string>
+</resources>

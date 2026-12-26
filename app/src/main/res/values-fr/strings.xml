@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dawarich Car Tracker</string>
+    <string name="app_subtitle">Enregistreur GPS 1 Hz auto-hébergé</string>
+
+    <string name="label_server_url">URL du serveur Dawarich</string>
+    <string name="hint_server_url">https://dawarich.example.com</string>
+    <string name="label_device_id">ID de l\'appareil</string>
+    <string name="hint_device_id">tablette-auto</string>
+    <string name="label_email">E-mail</string>
+    <string name="hint_email">vous@example.com</string>
+    <string name="label_password">Mot de passe</string>
+    <string name="hint_password">Mot de passe</string>
+    <string name="hint_api_key">Clé API Dawarich</string>
+    <string name="hint_otp">Code 2FA</string>
+    <string name="label_api_key_auth">Clé API</string>
+
+    <string name="btn_sign_in_start">Connexion &amp; démarrage</string>
+    <string name="btn_signing_in">Connexion…</string>
+    <string name="btn_use_api_key">Utiliser une clé API</string>
+    <string name="btn_use_email_password">Utiliser e-mail &amp; mot de passe</string>
+    <string name="btn_start">Démarrer</string>
+    <string name="btn_stop">Arrêter</string>
+    <string name="btn_sign_out">Déconnexion</string>
+    <string name="btn_continue">Continuer</string>
+    <string name="btn_allow_background_location">Autoriser en arrière-plan</string>
+    <string name="btn_disable_battery_opt">Désactiver l\'optimisation batterie</string>
+
+    <string name="status_stopped">ARRÊTÉ</string>
+    <string name="status_searching_gps">RECHERCHE GPS</string>
+    <string name="status_active_moving">ACTIF 1 Hz</string>
+    <string name="status_stationary">ARRÊT 30 s</string>
+    <string name="status_offline_buffering">HORS LIGNE (TAMPON)</string>
+    <string name="status_auth_error">ERREUR AUTH</string>
+    <string name="status_no_permission">AUCUNE PERMISSION</string>
+
+    <string name="fmt_gps_info">Vitesse : %1$d km/h  •  Précision : %2$s</string>
+    <string name="fmt_buffer_info">En attente : %1$d  •  Envoyés : %2$d</string>
+    <string name="fmt_last_upload">Dernier envoi : %1$s</string>
+
+    <string name="banner_permissions_title">Action requise pour un suivi fiable en arrière-plan</string>
+    <string name="bg_location_disclosure_title">Localisation en arrière-plan</string>
+    <string name="bg_location_disclosure_message">Dawarich Car Tracker collecte votre position en arrière-plan, même lorsque l\'application est fermée ou après le démarrage de l\'appareil, afin d\'envoyer votre trajet vers votre serveur Dawarich. Les données hors ligne restent stockées localement et ne sont jamais partagées avec des tiers.</string>
+
+    <string name="notification_channel_name">Suivi GPS</string>
+    <string name="notification_channel_desc">Affiche l\'état de l\'enregistrement GPS du véhicule</string>
+    <string name="notification_text_format">%1$s • %2$d en file • %3$d km/h</string>
+
+    <string name="error_server_required">Veuillez saisir l\'URL de votre serveur Dawarich.</string>
+    <string name="error_credentials_required">Veuillez saisir votre e-mail et votre mot de passe.</string>
+    <string name="error_api_key_required">Veuillez saisir votre clé API.</string>
+    <string name="error_otp_required">Veuillez saisir votre code 2FA.</string>
+    <string name="msg_otp_required">Authentification à deux facteurs requise. Saisissez votre code à 6 chiffres.</string>
+    <string name="error_location_permission_required">L\'autorisation de localisation précise est requise.</string>
+</resources>

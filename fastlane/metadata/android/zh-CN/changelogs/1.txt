@@ -1,0 +1,5 @@
+首个版本 (v1.0.0)：
+- 行驶 1 Hz / 驻车 30 秒自适应 GPS 轨迹记录（LocationManager）
+- SQLite（WAL）离线队列与 Overland API 批量上传
+- 支持邮箱/密码（含 2FA）与 API 密钥登录
+- 开机自启动与 9 种语言深色界面

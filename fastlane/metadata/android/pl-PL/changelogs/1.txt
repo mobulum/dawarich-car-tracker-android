@@ -1,0 +1,6 @@
+Pierwsze wydanie (v1.0.0):
+- Śledzenie GPS 1 Hz w ruchu / 30 s na postoju przez LocationManager
+- Lokalny bufor SQLite (WAL) z automatyczną wysyłką paczek do Overland API
+- Logowanie e-mail/hasło (+ 2FA OTP) lub kluczem API
+- Autostart po uruchomieniu tabletu i powiadomienie usługi w tle
+- Ciemny interfejs samochodowy w 9 językach

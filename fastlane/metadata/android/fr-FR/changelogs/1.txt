@@ -1,0 +1,5 @@
+Version initiale (v1.0.0) :
+- Suivi GPS 1 Hz en mouvement / 30 s à l'arrêt via LocationManager
+- Tampon hors ligne SQLite (WAL) avec envoi groupé vers l'API Overland
+- Connexion e-mail/mot de passe (+ 2FA) ou clé API
+- Démarrage automatique au boot et interface sombre en 9 langues

@@ -1,0 +1,1 @@
+Schlanker 1-Hz-GPS-Logger mit Offline-Puffer für deinen Dawarich-Server.

@@ -1,0 +1,5 @@
+Erstveröffentlichung (v1.0.0):
+- Adaptives GPS-Tracking (1 Hz Fahrt / 30 s Stand) via LocationManager
+- Offline-SQLite-Puffer (WAL) mit Batch-Upload zur Dawarich Overland-API
+- Anmeldung per E-Mail/Passwort (+ 2FA) oder API-Schlüssel
+- Autostart beim Booten und dunkles Dashboard in 9 Sprachen

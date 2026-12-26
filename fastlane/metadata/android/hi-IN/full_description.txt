@@ -1,0 +1,13 @@
+Dawarich Car Tracker कारों और एंड्रॉइड टैबलेट के लिए बनाया गया एक सरल और गोपनीयता-केंद्रित GPS लॉगर है जो आपके सेल्फ-होस्टेड Dawarich सर्वर से जुड़ता है।
+
+मुख्य विशेषताएं:
+- अनुकूली 1 Hz ट्रैकिंग: ड्राइविंग के दौरान हर 1 सेकंड और रुकने पर हर 30 सेकंड में GPS रिकॉर्डिंग।
+- ऑफ़लाइन SQLite (WAL) बफ़र: नेटवर्क न होने पर पॉइंट स्थानीय रूप से सेव होते हैं और कनेक्शन आने पर ऑटो अपलोड हो जाते हैं।
+- Overland API बैच अपलोड: कम HTTP अनुरोधों के लिए POST /api/v1/overland/batches का उपयोग।
+- बिना Google Play Services: नेटिव LocationManager (GPS_PROVIDER) पर आधारित।
+- बूट पर ऑटो-स्टार्ट: डिवाइस चालू होते ही फ़ोरग्राउंड सेवा के रूप में शुरू होता है।
+- सरल लॉगिन: ईमेल/पासवर्ड (+ 2FA) या API कुंजी।
+- डार्क ऑटोमोटिव UI, ओपन सोर्स और बिना किसी विज्ञापन या ट्रैकर के।
+
+सोर्स कोड: https://github.com/mobulum/dawarich-car-tracker-android
+गोपनीयता नीति: https://github.com/mobulum/dawarich-car-tracker-android/blob/main/PRIVACY_POLICY.md

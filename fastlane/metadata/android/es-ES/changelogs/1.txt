@@ -1,0 +1,5 @@
+Lanzamiento inicial (v1.0.0):
+- Seguimiento GPS 1 Hz en movimiento / 30 s detenido con LocationManager
+- Búfer offline SQLite (WAL) con subida por lotes a la API Overland
+- Inicio de sesión con correo/contraseña (+ 2FA) o clave API
+- Inicio automático al encender e interfaz oscura en 9 idiomas

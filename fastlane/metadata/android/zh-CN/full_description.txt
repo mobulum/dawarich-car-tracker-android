@@ -1,0 +1,13 @@
+Dawarich Car Tracker 是一款专为车载 Android 平板设计的极简、注重隐私的 GPS 轨迹记录器，直接连接到你自托管的 Dawarich 服务器。
+
+核心功能：
+- 自适应 1 Hz 采样：行驶时每秒记录 1 次，驻车静止时自动降频为每 30 秒 1 次。
+- 离线 SQLite（WAL）缓存：经过隧道或无信号区域时本地安全缓存，恢复网络后自动批量补传。
+- Overland API 批量上传：向 POST /api/v1/overland/batches 发送 GeoJSON 批次，降低请求开销。
+- 无需 Google Play 服务：基于原生 LocationManager（GPS_PROVIDER），兼容各类车载平板。
+- 开机自启动：设备启动后自动以前台服务恢复记录。
+- 简单登录：支持邮箱密码（含 2FA 动态码）或直接填入 API 密钥。
+- 深色车载界面、完全开源、零广告、零第三方追踪。
+
+源代码：https://github.com/mobulum/dawarich-car-tracker-android
+隐私政策：https://github.com/mobulum/dawarich-car-tracker-android/blob/main/PRIVACY_POLICY.md
