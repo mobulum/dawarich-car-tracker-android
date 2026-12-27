@@ -1,0 +1,4 @@
+v1.0.2:
+- Alternativa de ubicación por red/fused en interiores con vuelta automática a GPS
+- Comprobación inmediata del servidor al iniciar y aviso claro de búfer sin conexión
+- Eliminado el parpadeo de estado cuando el servidor no responde

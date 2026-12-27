@@ -1,0 +1,4 @@
+v1.0.2:
+- Added indoor network/fused location fallback with automatic upgrade back to GPS
+- Added immediate server reachability check on start and clear offline buffering notice
+- Prevented status indicator flicker while buffering offline

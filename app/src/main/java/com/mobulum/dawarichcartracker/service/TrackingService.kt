@@ -31,6 +31,7 @@ import com.mobulum.dawarichcartracker.R
 import com.mobulum.dawarichcartracker.data.PointQueueDb
 import com.mobulum.dawarichcartracker.data.Prefs
 import com.mobulum.dawarichcartracker.network.DawarichApiClient
+import com.mobulum.dawarichcartracker.network.LoginResult
 import com.mobulum.dawarichcartracker.network.UploadResult
 import com.mobulum.dawarichcartracker.tracking.GpsPoint
 import com.mobulum.dawarichcartracker.tracking.LocationSample
@@ -60,15 +61,21 @@ class TrackingService : Service() {
     private val flushTrigger = Channel<Unit>(Channel.CONFLATED)
 
     private var uploadJob: Job? = null
-    private var locationRegistered = false
+    private var gpsRegistered = false
+    private var fallbackRegistered = false
     private var networkRegistered = false
     private var lastNotificationUpdateMs = 0L
     private var lastNotifiedMode: TrackerMode? = null
+    @Volatile
     private var authFailed = false
+    @Volatile
+    private var serverUnreachable = false
+    @Volatile
+    private var lastLocationMode: TrackerMode = TrackerMode.SEARCHING_GPS
 
-    private val locationListener = object : LocationListener {
+    private val gpsListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
-            handleLocation(location)
+            handleLocation(location, isFallbackProvider = false)
         }
 
         @Deprecated("Deprecated in Java")
@@ -77,14 +84,39 @@ class TrackingService : Service() {
         override fun onProviderEnabled(provider: String) {}
 
         override fun onProviderDisabled(provider: String) {
-            TrackingState.update { it.copy(mode = TrackerMode.SEARCHING_GPS) }
-            updateNotificationIfNeeded(force = true)
+            if (lastLocationMode == TrackerMode.ACTIVE_MOVING || lastLocationMode == TrackerMode.STATIONARY) {
+                lastLocationMode = if (fallbackRegistered) TrackerMode.FALLBACK_LOCATION else TrackerMode.SEARCHING_GPS
+            }
+            if (!authFailed && isOnline() && !serverUnreachable && !fallbackRegistered) {
+                TrackingState.update { it.copy(mode = TrackerMode.SEARCHING_GPS) }
+                updateNotificationIfNeeded(force = true)
+            }
         }
+    }
+
+    private val fallbackListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+            handleLocation(location, isFallbackProvider = true)
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+
+        override fun onProviderEnabled(provider: String) {}
+
+        override fun onProviderDisabled(provider: String) {}
     }
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             flushTrigger.trySend(Unit)
+        }
+
+        override fun onLost(network: Network) {
+            if (!isOnline() && !authFailed) {
+                TrackingState.update { it.copy(mode = TrackerMode.OFFLINE_BUFFERING) }
+                updateNotificationIfNeeded(force = true)
+            }
         }
     }
 
@@ -123,13 +155,17 @@ class TrackingService : Service() {
         }
 
         authFailed = false
+        serverUnreachable = false
+        lastLocationMode = TrackerMode.SEARCHING_GPS
         startForegroundCompat()
 
+        val initialOnline = isOnline()
+        val pendingCount = queueDb.count()
         TrackingState.update {
             it.copy(
-                mode = TrackerMode.SEARCHING_GPS,
+                mode = if (initialOnline) TrackerMode.SEARCHING_GPS else TrackerMode.OFFLINE_BUFFERING,
                 isRunning = true,
-                bufferedPoints = queueDb.count(),
+                bufferedPoints = pendingCount,
                 lastUploadError = "",
             )
         }
@@ -137,6 +173,9 @@ class TrackingService : Service() {
         startLocationUpdates()
         registerNetworkCallback()
         startUploadLoop()
+        if (initialOnline && pendingCount == 0) {
+            probeServerReachability()
+        }
         updateNotificationIfNeeded(force = true)
 
         return START_STICKY
@@ -151,9 +190,13 @@ class TrackingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun stopTracking() {
-        if (locationRegistered) {
-            runCatching { locationManager.removeUpdates(locationListener) }
-            locationRegistered = false
+        if (gpsRegistered) {
+            runCatching { locationManager.removeUpdates(gpsListener) }
+            gpsRegistered = false
+        }
+        if (fallbackRegistered) {
+            runCatching { locationManager.removeUpdates(fallbackListener) }
+            fallbackRegistered = false
         }
         if (networkRegistered) {
             runCatching { connectivityManager.unregisterNetworkCallback(networkCallback) }
@@ -162,6 +205,8 @@ class TrackingService : Service() {
         uploadJob?.cancel()
         uploadJob = null
         samplingPolicy.reset()
+        serverUnreachable = false
+        lastLocationMode = TrackerMode.STOPPED
 
         val remaining = runCatching { queueDb.count() }.getOrDefault(0)
         TrackingState.update {
@@ -189,32 +234,150 @@ class TrackingService : Service() {
 
     @SuppressLint("MissingPermission")
     private fun startLocationUpdates() {
-        if (locationRegistered) return
+        val availableProviders = runCatching { locationManager.allProviders }.getOrDefault(emptyList())
         try {
-            if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            if (!gpsRegistered &&
+                LocationManager.GPS_PROVIDER in availableProviders &&
+                locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+            ) {
                 locationManager.requestLocationUpdates(
                     LocationManager.GPS_PROVIDER,
                     GPS_MIN_TIME_MS,
                     0f,
-                    locationListener,
+                    gpsListener,
                     Looper.getMainLooper(),
                 )
-                locationRegistered = true
-            } else {
+                gpsRegistered = true
+            }
+
+            if (!fallbackRegistered) {
+                if (LocationManager.NETWORK_PROVIDER in availableProviders &&
+                    locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+                ) {
+                    locationManager.requestLocationUpdates(
+                        LocationManager.NETWORK_PROVIDER,
+                        FALLBACK_MIN_TIME_MS,
+                        0f,
+                        fallbackListener,
+                        Looper.getMainLooper(),
+                    )
+                    fallbackRegistered = true
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    LocationManager.FUSED_PROVIDER in availableProviders &&
+                    locationManager.isProviderEnabled(LocationManager.FUSED_PROVIDER)
+                ) {
+                    locationManager.requestLocationUpdates(
+                        LocationManager.FUSED_PROVIDER,
+                        FALLBACK_MIN_TIME_MS,
+                        0f,
+                        fallbackListener,
+                        Looper.getMainLooper(),
+                    )
+                    fallbackRegistered = true
+                }
+            }
+
+            if (!gpsRegistered && !fallbackRegistered && LocationManager.PASSIVE_PROVIDER in availableProviders) {
                 locationManager.requestLocationUpdates(
                     LocationManager.PASSIVE_PROVIDER,
-                    GPS_MIN_TIME_MS,
+                    FALLBACK_MIN_TIME_MS,
                     0f,
-                    locationListener,
+                    fallbackListener,
                     Looper.getMainLooper(),
                 )
-                locationRegistered = true
+                fallbackRegistered = true
             }
+
+            seedFromLastKnownLocation(availableProviders)
         } catch (_: SecurityException) {
             TrackingState.update { it.copy(mode = TrackerMode.NO_PERMISSION, isRunning = false) }
             stopSelf()
         } catch (_: IllegalArgumentException) {
-            TrackingState.update { it.copy(mode = TrackerMode.SEARCHING_GPS) }
+            if (!authFailed && isOnline() && !serverUnreachable) {
+                TrackingState.update { it.copy(mode = TrackerMode.SEARCHING_GPS) }
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun seedFromLastKnownLocation(availableProviders: List<String>) {
+        val candidates = ArrayList<String>()
+        if (LocationManager.GPS_PROVIDER in availableProviders) {
+            candidates.add(LocationManager.GPS_PROVIDER)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && LocationManager.FUSED_PROVIDER in availableProviders) {
+            candidates.add(LocationManager.FUSED_PROVIDER)
+        }
+        if (LocationManager.NETWORK_PROVIDER in availableProviders) {
+            candidates.add(LocationManager.NETWORK_PROVIDER)
+        }
+
+        val now = System.currentTimeMillis()
+        var bestProvider: String? = null
+        var bestLocation: Location? = null
+        for (provider in candidates) {
+            val loc = runCatching { locationManager.getLastKnownLocation(provider) }.getOrNull() ?: continue
+            val age = now - loc.time
+            if (age !in 0L..LAST_KNOWN_MAX_AGE_MS) continue
+            if (bestLocation == null || loc.time > bestLocation.time) {
+                bestLocation = loc
+                bestProvider = provider
+            }
+        }
+
+        if (bestLocation != null && bestProvider != null) {
+            val age = now - bestLocation.time
+            val treatAsFallback = bestProvider != LocationManager.GPS_PROVIDER ||
+                age > SamplingPolicy.GPS_PRIORITY_WINDOW_MS
+            handleLocation(bestLocation, isFallbackProvider = treatAsFallback)
+        }
+    }
+
+    private fun probeServerReachability() {
+        val serverUrl = Prefs.getServerUrl(this)
+        val apiKey = Prefs.getApiKey(this)
+        if (serverUrl.isBlank() || apiKey.isBlank()) return
+
+        scope.launch {
+            when (val result = DawarichApiClient.verifyApiKey(serverUrl, apiKey)) {
+                is LoginResult.Success -> {
+                    serverUnreachable = false
+                    if (!authFailed) {
+                        TrackingState.update { state ->
+                            if (state.mode == TrackerMode.OFFLINE_BUFFERING) {
+                                state.copy(mode = lastLocationMode, lastUploadError = "")
+                            } else {
+                                state.copy(lastUploadError = "")
+                            }
+                        }
+                        updateNotificationIfNeeded(force = true)
+                    }
+                }
+                is LoginResult.Error -> {
+                    if (result.code == 401 || result.code == 403) {
+                        authFailed = true
+                        TrackingState.update {
+                            it.copy(
+                                mode = TrackerMode.AUTH_ERROR,
+                                lastUploadError = "HTTP ${result.code}",
+                            )
+                        }
+                    } else {
+                        serverUnreachable = true
+                        TrackingState.update {
+                            it.copy(
+                                mode = TrackerMode.OFFLINE_BUFFERING,
+                                lastUploadError = result.message,
+                            )
+                        }
+                    }
+                    updateNotificationIfNeeded(force = true)
+                }
+                is LoginResult.OtpRequired -> {
+                    // Not expected for bearer API key checks.
+                }
+            }
         }
     }
 
@@ -229,7 +392,7 @@ class TrackingService : Service() {
         }
     }
 
-    private fun handleLocation(location: Location) {
+    private fun handleLocation(location: Location, isFallbackProvider: Boolean) {
         val speedMps = if (location.hasSpeed()) location.speed else null
         val accuracyM = if (location.hasAccuracy()) location.accuracy else null
         val timestampMs = if (location.time > 0L) location.time else System.currentTimeMillis()
@@ -241,6 +404,7 @@ class TrackingService : Service() {
                 timestampMs = timestampMs,
                 speedMps = speedMps,
                 accuracyM = accuracyM,
+                isFallbackProvider = isFallbackProvider,
             ),
         )
 
@@ -268,13 +432,19 @@ class TrackingService : Service() {
         )
 
         val featureJson = OverlandSerializer.toFeatureJson(point)
+        val locMode = when {
+            decision.isFallback -> TrackerMode.FALLBACK_LOCATION
+            decision.isMoving -> TrackerMode.ACTIVE_MOVING
+            else -> TrackerMode.STATIONARY
+        }
+        lastLocationMode = locMode
+
         scope.launch {
             val queueSize = queueDb.enqueue(featureJson, timestampMs)
             val currentMode = when {
                 authFailed -> TrackerMode.AUTH_ERROR
-                !isOnline() -> TrackerMode.OFFLINE_BUFFERING
-                decision.isMoving -> TrackerMode.ACTIVE_MOVING
-                else -> TrackerMode.STATIONARY
+                !isOnline() || serverUnreachable -> TrackerMode.OFFLINE_BUFFERING
+                else -> locMode
             }
             TrackingState.update {
                 it.copy(
@@ -328,7 +498,7 @@ class TrackingService : Service() {
     private fun flushQueueOnce(): Boolean? {
         if (!isOnline()) {
             val pending = queueDb.count()
-            if (pending > 0 && !authFailed) {
+            if (!authFailed) {
                 TrackingState.update { it.copy(mode = TrackerMode.OFFLINE_BUFFERING, bufferedPoints = pending) }
                 updateNotificationIfNeeded(force = false)
             }
@@ -349,10 +519,12 @@ class TrackingService : Service() {
             val batchJson = OverlandSerializer.wrapBatch(batch.map { it.payloadJson })
             when (val result = DawarichApiClient.sendBatch(serverUrl, apiKey, batchJson)) {
                 is UploadResult.Success -> {
+                    serverUnreachable = false
                     queueDb.deleteByIds(batch.map { it.id })
                     val remaining = queueDb.count()
                     TrackingState.update {
                         it.copy(
+                            mode = lastLocationMode,
                             bufferedPoints = remaining,
                             uploadedCount = it.uploadedCount + batch.size,
                             lastUploadTimeMs = System.currentTimeMillis(),
@@ -375,6 +547,7 @@ class TrackingService : Service() {
                     return false
                 }
                 is UploadResult.RetryableError -> {
+                    serverUnreachable = true
                     TrackingState.update {
                         it.copy(
                             mode = TrackerMode.OFFLINE_BUFFERING,
@@ -453,6 +626,7 @@ class TrackingService : Service() {
         val statusLabel = when (state.mode) {
             TrackerMode.ACTIVE_MOVING -> getString(R.string.status_active_moving)
             TrackerMode.STATIONARY -> getString(R.string.status_stationary)
+            TrackerMode.FALLBACK_LOCATION -> getString(R.string.status_fallback_location)
             TrackerMode.OFFLINE_BUFFERING -> getString(R.string.status_offline_buffering)
             TrackerMode.AUTH_ERROR -> getString(R.string.status_auth_error)
             TrackerMode.NO_PERMISSION -> getString(R.string.status_no_permission)
@@ -482,6 +656,8 @@ class TrackingService : Service() {
         private const val CHANNEL_ID = "dawarich_tracking_channel"
         private const val NOTIFICATION_ID = 1001
         private const val GPS_MIN_TIME_MS = 1_000L
+        private const val FALLBACK_MIN_TIME_MS = 5_000L
+        private const val LAST_KNOWN_MAX_AGE_MS = 120_000L
         private const val BASE_FLUSH_INTERVAL_MS = 5_000L
         private const val MAX_BACKOFF_MS = 30_000L
         private const val AUTH_ERROR_PAUSE_MS = 60_000L

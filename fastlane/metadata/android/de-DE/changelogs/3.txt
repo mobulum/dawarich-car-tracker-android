@@ -1,0 +1,4 @@
+v1.0.2:
+- Netzwerk-/Fused-Standort-Fallback in Gebäuden mit automatischem Wechsel zurück zu GPS
+- Sofortige Server-Erreichbarkeitsprüfung beim Start und klarer Offline-Puffer-Hinweis
+- Flackern der Statusanzeige bei unerreichbarem Server behoben

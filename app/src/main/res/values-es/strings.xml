@@ -30,6 +30,7 @@
     <string name="status_searching_gps">BUSCANDO GPS</string>
     <string name="status_active_moving">ACTIVO 1 Hz</string>
     <string name="status_stationary">DETENIDO 30 s</string>
+    <string name="status_fallback_location">UBICACIÓN DE RED</string>
     <string name="status_offline_buffering">OFFLINE (BÚFER)</string>
     <string name="status_auth_error">ERROR DE ACCESO</string>
     <string name="status_no_permission">SIN PERMISO</string>
@@ -37,6 +38,7 @@
     <string name="fmt_gps_info">Velocidad: %1$d km/h  •  Precisión: %2$s</string>
     <string name="fmt_buffer_info">En búfer: %1$d  •  Enviados: %2$d</string>
     <string name="fmt_last_upload">Último envío: %1$s</string>
+    <string name="msg_offline_buffering_notice">El servidor no está disponible en este momento. Tu ubicación se guarda localmente y se enviará automáticamente al recuperar la conexión.</string>
 
     <string name="banner_permissions_title">Acción requerida para el seguimiento continuo en segundo plano</string>
     <string name="bg_location_disclosure_title">Acceso a la ubicación en segundo plano</string>

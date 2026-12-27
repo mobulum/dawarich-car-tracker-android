@@ -30,6 +30,7 @@
     <string name="status_searching_gps">GPS-SUCHE</string>
     <string name="status_active_moving">AKTIV 1 Hz</string>
     <string name="status_stationary">STANDZEIT 30 s</string>
+    <string name="status_fallback_location">NETZWERKSTANDORT</string>
     <string name="status_offline_buffering">OFFLINE (PUFFER)</string>
     <string name="status_auth_error">AUTH-FEHLER</string>
     <string name="status_no_permission">KEINE BERECHTIGUNG</string>
@@ -37,6 +38,7 @@
     <string name="fmt_gps_info">Tempo: %1$d km/h  •  Genauigkeit: %2$s</string>
     <string name="fmt_buffer_info">Gepuffert: %1$d  •  Gesendet: %2$d</string>
     <string name="fmt_last_upload">Letzter Upload: %1$s</string>
+    <string name="msg_offline_buffering_notice">Der Server ist derzeit nicht erreichbar. Dein Standort wird lokal gespeichert und automatisch hochgeladen, sobald die Verbindung wiederhergestellt ist.</string>
 
     <string name="banner_permissions_title">Einstellungen für zuverlässiges Hintergrund-Tracking nötig</string>
     <string name="bg_location_disclosure_title">Standortzugriff im Hintergrund</string>

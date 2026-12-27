@@ -30,6 +30,7 @@
     <string name="status_searching_gps">جارٍ البحث عن GPS</string>
     <string name="status_active_moving">نشط 1 Hz</string>
     <string name="status_stationary">متوقف مؤقتاً 30 ث</string>
+    <string name="status_fallback_location">الموقع عبر الشبكة</string>
     <string name="status_offline_buffering">غير متصل (تخزين مؤقت)</string>
     <string name="status_auth_error">خطأ في المصادقة</string>
     <string name="status_no_permission">لا يوجد إذن</string>
@@ -37,6 +38,7 @@
     <string name="fmt_gps_info">السرعة: %1$d كم/س  •  الدقة: %2$s</string>
     <string name="fmt_buffer_info">في الذاكرة: %1$d  •  تم الإرسال: %2$d</string>
     <string name="fmt_last_upload">آخر رفع: %1$s</string>
+    <string name="msg_offline_buffering_notice">الخادم غير متاح حاليًا. يتم حفظ موقعك محليًا وسيتم رفعه تلقائيًا فور عودة الاتصال.</string>
 
     <string name="banner_permissions_title">إجراء مطلوب لتتبع مستقر في الخلفية</string>
     <string name="bg_location_disclosure_title">الوصول إلى الموقع في الخلفية</string>

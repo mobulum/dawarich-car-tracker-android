@@ -72,4 +72,78 @@ class SamplingPolicyTest {
         assertTrue(moved.isMoving)
         assertEquals("moving_1hz", moved.reason)
     }
+
+    @Test
+    fun acceptsFallbackFixIndoorsWhenNoGps() {
+        val policy = SamplingPolicy()
+        val decision = policy.evaluate(
+            LocationSample(52.2297, 21.0122, 1_000L, speedMps = null, accuracyM = 120f, isFallbackProvider = true),
+        )
+        assertTrue(decision.accept)
+        assertTrue(decision.isFallback)
+        assertFalse(decision.isMoving)
+        assertEquals("first_fallback_fix", decision.reason)
+    }
+
+    @Test
+    fun rejectsFallbackFixWhileGpsIsActive() {
+        val policy = SamplingPolicy()
+        assertTrue(policy.evaluate(LocationSample(52.2297, 21.0122, 10_000L, 5f, 5f)).accept)
+
+        val fallback = policy.evaluate(
+            LocationSample(52.2298, 21.0123, 20_000L, null, 80f, isFallbackProvider = true),
+        )
+        assertFalse(fallback.accept)
+        assertTrue(fallback.isFallback)
+        assertEquals("gps_active", fallback.reason)
+    }
+
+    @Test
+    fun acceptsFallbackAgainAfterGpsTimeout() {
+        val policy = SamplingPolicy()
+        assertTrue(policy.evaluate(LocationSample(52.2297, 21.0122, 10_000L, 0f, 5f)).accept)
+
+        val fallback = policy.evaluate(
+            LocationSample(52.2297, 21.0122, 41_000L, null, 100f, isFallbackProvider = true),
+        )
+        assertTrue(fallback.accept)
+        assertTrue(fallback.isFallback)
+        assertEquals("fallback_stationary_30s", fallback.reason)
+    }
+
+    @Test
+    fun immediatelyUpgradesFromFallbackToGps() {
+        val policy = SamplingPolicy()
+        assertTrue(
+            policy.evaluate(
+                LocationSample(52.2297, 21.0122, 10_000L, null, 180f, isFallbackProvider = true),
+            ).accept,
+        )
+
+        val gpsUpgrade = policy.evaluate(
+            LocationSample(52.22971, 21.01221, 11_000L, speedMps = 2f, accuracyM = 6f, isFallbackProvider = false),
+        )
+        assertTrue(gpsUpgrade.accept)
+        assertFalse(gpsUpgrade.isFallback)
+        assertTrue(gpsUpgrade.isMoving)
+        assertEquals("gps_upgrade", gpsUpgrade.reason)
+    }
+
+    @Test
+    fun treatsIndoorFallbackJitterAsStationary() {
+        val policy = SamplingPolicy()
+        assertTrue(
+            policy.evaluate(
+                LocationSample(52.2297, 21.0122, 1_000L, null, 60f, isFallbackProvider = true),
+            ).accept,
+        )
+
+        // ~20 m jump with 60 m accuracy -> threshold is 90 m -> treated as stationary & throttled
+        val jitter = policy.evaluate(
+            LocationSample(52.22988, 21.0122, 10_000L, null, 60f, isFallbackProvider = true),
+        )
+        assertFalse(jitter.accept)
+        assertFalse(jitter.isMoving)
+        assertEquals("fallback_throttled", jitter.reason)
+    }
 }

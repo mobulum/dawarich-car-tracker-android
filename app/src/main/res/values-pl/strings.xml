@@ -30,6 +30,7 @@
     <string name="status_searching_gps">SZUKAM GPS</string>
     <string name="status_active_moving">AKTYWNE 1 Hz</string>
     <string name="status_stationary">POSTÓJ 30 s</string>
+    <string name="status_fallback_location">LOKALIZACJA SIECIOWA</string>
     <string name="status_offline_buffering">OFFLINE (BUFOR)</string>
     <string name="status_auth_error">BŁĄD LOGOWANIA</string>
     <string name="status_no_permission">BRAK UPRAWNIEŃ</string>
@@ -37,6 +38,7 @@
     <string name="fmt_gps_info">Prędkość: %1$d km/h  •  Dokładność: %2$s</string>
     <string name="fmt_buffer_info">W buforze: %1$d  •  Wysłano: %2$d</string>
     <string name="fmt_last_upload">Ostatnia wysyłka: %1$s</string>
+    <string name="msg_offline_buffering_notice">Serwer jest obecnie nieosiągalny. Lokalizacja jest zapisywana lokalnie i zostanie wysłana automatycznie po odzyskaniu połączenia.</string>
 
     <string name="banner_permissions_title">Wymagane ustawienia dla niezawodnego śledzenia w tle</string>
     <string name="bg_location_disclosure_title">Lokalizacja w tle</string>

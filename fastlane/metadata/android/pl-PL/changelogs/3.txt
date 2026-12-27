@@ -1,0 +1,4 @@
+v1.0.2:
+- Dodano fallback lokalizacji sieciowej/fused w budynkach z automatycznym powrotem do GPS
+- Dodano sprawdzanie osiągalności serwera przy starcie i czytelny komunikat o buforowaniu offline
+- Wyeliminowano miganie statusu podczas pracy bez połączenia z serwerem

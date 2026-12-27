@@ -30,6 +30,7 @@
     <string name="status_searching_gps">GPS खोज रहा है</string>
     <string name="status_active_moving">सक्रिय 1 Hz</string>
     <string name="status_stationary">स्थिर 30 सेकंड</string>
+    <string name="status_fallback_location">नेटवर्क लोकेशन</string>
     <string name="status_offline_buffering">ऑफ़लाइन (बफ़र)</string>
     <string name="status_auth_error">प्रमाणीकरण त्रुटि</string>
     <string name="status_no_permission">अनुमति नहीं</string>
@@ -37,6 +38,7 @@
     <string name="fmt_gps_info">गति: %1$d km/h  •  सटीकता: %2$s</string>
     <string name="fmt_buffer_info">बफ़र में: %1$d  •  भेजे गए: %2$d</string>
     <string name="fmt_last_upload">अंतिम अपलोड: %1$s</string>
+    <string name="msg_offline_buffering_notice">सर्वर अभी उपलब्ध नहीं है। आपकी लोकेशन स्थानीय रूप से सहेजी जा रही है और कनेक्शन लौटते ही अपने आप अपलोड हो जाएगी।</string>
 
     <string name="banner_permissions_title">विश्वसनीय बैकग्राउंड ट्रैकिंग के लिए कार्रवाई आवश्यक है</string>
     <string name="bg_location_disclosure_title">बैकग्राउंड लोकेशन एक्सेस</string>

@@ -30,6 +30,7 @@
     <string name="status_searching_gps">SEARCHING GPS</string>
     <string name="status_active_moving">ACTIVE 1 Hz</string>
     <string name="status_stationary">STATIONARY 30 s</string>
+    <string name="status_fallback_location">NETWORK LOCATION</string>
     <string name="status_offline_buffering">OFFLINE (BUFFERING)</string>
     <string name="status_auth_error">AUTH ERROR</string>
     <string name="status_no_permission">NO PERMISSION</string>
@@ -37,6 +38,7 @@
     <string name="fmt_gps_info">Speed: %1$d km/h  •  Accuracy: %2$s</string>
     <string name="fmt_buffer_info">Buffered: %1$d  •  Sent: %2$d</string>
     <string name="fmt_last_upload">Last upload: %1$s</string>
+    <string name="msg_offline_buffering_notice">Server is currently unreachable. Your location is saved locally and will be uploaded automatically once connection is restored.</string>
 
     <string name="banner_permissions_title">Action required for reliable background tracking</string>
     <string name="bg_location_disclosure_title">Background location access</string>

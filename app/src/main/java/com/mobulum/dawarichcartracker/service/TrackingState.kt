@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class TrackerMode {
     STOPPED,
     SEARCHING_GPS,
+    FALLBACK_LOCATION,
     ACTIVE_MOVING,
     STATIONARY,
     OFFLINE_BUFFERING,

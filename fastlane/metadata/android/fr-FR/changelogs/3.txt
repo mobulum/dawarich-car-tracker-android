@@ -1,0 +1,4 @@
+v1.0.2:
+- Secours par position réseau/fused en intérieur avec retour automatique au GPS
+- Vérification immédiate du serveur au démarrage et message clair de mise en tampon hors ligne
+- Suppression du scintillement de statut lorsque le serveur est inaccessible

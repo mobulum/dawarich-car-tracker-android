@@ -30,6 +30,7 @@
     <string name="status_searching_gps">GPS 測位中</string>
     <string name="status_active_moving">記録中 1 Hz</string>
     <string name="status_stationary">停車中 30 秒</string>
+    <string name="status_fallback_location">ネットワーク位置情報</string>
     <string name="status_offline_buffering">オフライン (保存中)</string>
     <string name="status_auth_error">認証エラー</string>
     <string name="status_no_permission">権限なし</string>
@@ -37,6 +38,7 @@
     <string name="fmt_gps_info">速度: %1$d km/h  •  精度: %2$s</string>
     <string name="fmt_buffer_info">未送信: %1$d  •  送信済: %2$d</string>
     <string name="fmt_last_upload">最終送信: %1$s</string>
+    <string name="msg_offline_buffering_notice">サーバーに接続できません。位置情報は端末内に保存され、接続が復旧すると自動的に送信されます。</string>
 
     <string name="banner_permissions_title">バックグラウンド記録を安定させるための設定が必要です</string>
     <string name="bg_location_disclosure_title">バックグラウンド位置情報の利用</string>

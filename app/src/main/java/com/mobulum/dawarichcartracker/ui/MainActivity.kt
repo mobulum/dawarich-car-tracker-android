@@ -64,6 +64,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var textGpsInfo: TextView
     private lateinit var textBufferInfo: TextView
     private lateinit var textUploadInfo: TextView
+    private lateinit var textOfflineNotice: TextView
     private lateinit var textUploadError: TextView
     private lateinit var permissionBanner: LinearLayout
     private lateinit var btnGrantBackground: Button
@@ -242,6 +243,7 @@ class MainActivity : AppCompatActivity() {
         textGpsInfo = findViewById(R.id.text_gps_info)
         textBufferInfo = findViewById(R.id.text_buffer_info)
         textUploadInfo = findViewById(R.id.text_upload_info)
+        textOfflineNotice = findViewById(R.id.text_offline_notice)
         textUploadError = findViewById(R.id.text_upload_error)
         permissionBanner = findViewById(R.id.permission_banner)
         btnGrantBackground = findViewById(R.id.btn_grant_background)
@@ -422,6 +424,7 @@ class MainActivity : AppCompatActivity() {
         val (labelRes, colorRes) = when (status.mode) {
             TrackerMode.ACTIVE_MOVING -> R.string.status_active_moving to R.color.status_active
             TrackerMode.STATIONARY -> R.string.status_stationary to R.color.status_stationary
+            TrackerMode.FALLBACK_LOCATION -> R.string.status_fallback_location to R.color.status_info
             TrackerMode.OFFLINE_BUFFERING -> R.string.status_offline_buffering to R.color.status_warn
             TrackerMode.AUTH_ERROR -> R.string.status_auth_error to R.color.status_error
             TrackerMode.NO_PERMISSION -> R.string.status_no_permission to R.color.status_error
@@ -446,7 +449,15 @@ class MainActivity : AppCompatActivity() {
         }
         textUploadInfo.text = getString(R.string.fmt_last_upload, timeStr)
 
+        textOfflineNotice.visibility = if (status.mode == TrackerMode.OFFLINE_BUFFERING) View.VISIBLE else View.GONE
+
         if (status.lastUploadError.isNotBlank()) {
+            val errorColorRes = when (status.mode) {
+                TrackerMode.OFFLINE_BUFFERING -> R.color.text_secondary
+                TrackerMode.AUTH_ERROR -> R.color.status_error
+                else -> R.color.status_warn
+            }
+            textUploadError.setTextColor(ContextCompat.getColor(this, errorColorRes))
             textUploadError.text = status.lastUploadError
             textUploadError.visibility = View.VISIBLE
         } else {
