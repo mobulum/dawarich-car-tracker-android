@@ -9,7 +9,7 @@ No web dashboards duplicated, no Google Play Services dependency, no ads, and no
 - **Adaptive 1 Hz Tracking:** Captures GPS fixes every ~1 second (900 ms jitter tolerance) while driving and automatically throttles to 30 seconds while stationary (`< 0.3 m/s` and `< 5 m` displacement).
 - **Offline SQLite Queue (WAL):** Buffers up to 100,000 points locally in tunnels or areas without cellular coverage, then drains batches automatically on reconnection.
 - **Batch Uploads via Overland API:** Sends GeoJSON `Feature` batches to `POST /api/v1/overland/batches` with `Authorization: Bearer <api_key>`, minimizing HTTP overhead.
-- **No Google Play Services Required:** Built purely on Android's native `LocationManager` (`GPS_PROVIDER`).
+- **No Google Play Services Required:** Built purely on Android's native `LocationManager` (`GPS_PROVIDER` 1 Hz moving / 30 s stationary, plus indoor `NETWORK_PROVIDER` / `FUSED_PROVIDER` fallback with strict GPS priority).
 - **Auto-Start on Boot:** Automatically resumes as a foreground location service on `BOOT_COMPLETED`, `QUICKBOOT_POWERON`, and app updates.
 - **Simple Auth:** Supports Dawarich email + password (including 2FA OTP challenges) or direct API key authentication.
 - **Minimal Dark Automotive UI:** Single screen showing live status, speed, GPS accuracy, buffered/sent counts, last upload time, and large touch controls.
@@ -54,9 +54,35 @@ First-time setup checklist on the tablet:
 2. Grant **Precise location** and **Allow all the time** (background location) when prompted.
 3. Disable **Battery optimization** for the app so Android does not kill the foreground service, then reboot once to confirm auto-start.
 
-## Fastlane & Google Play Release
+## Releasing (Google Play & GitHub Releases)
 
-See [fastlane/README.md](fastlane/README.md) for deployment lanes (`beta`, `betainc`, `storetexts`, `store`, `screenshots`).
+Every release must be published to **both** Google Play (`internal` track) and GitHub Releases (signed APK for sideloading on car head units/tablets without Google Play):
+
+1. Bump `versionCode`, `versionName`, and `APP_VERSION` in `app/build.gradle.kts`.
+2. Add any new strings to all 9 `app/src/main/res/values*/strings.xml` files.
+3. Add `fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt` for all 9 locales (max 500 chars each).
+4. Test and build both signed APK and AAB:
+   ```bash
+   export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+   ./gradlew testDebugUnitTest assembleRelease bundleRelease --no-daemon
+   ```
+5. Commit and push to `origin main`.
+6. Publish the signed AAB + changelogs to Google Play (`internal` track):
+   ```bash
+   fastlane beta
+   ```
+7. Tag the release and publish the signed APK + `SHA256SUMS.txt` to GitHub Releases:
+   ```bash
+   cp app/build/outputs/apk/release/app-release.apk /tmp/dawarich-car-tracker-vX.Y.Z.apk
+   (cd /tmp && shasum -a 256 dawarich-car-tracker-vX.Y.Z.apk > SHA256SUMS.txt)
+   git tag -a vX.Y.Z -m "Release vX.Y.Z"
+   git push origin vX.Y.Z
+   gh release create vX.Y.Z /tmp/dawarich-car-tracker-vX.Y.Z.apk /tmp/SHA256SUMS.txt \
+     --repo mobulum/dawarich-car-tracker-android --title "vX.Y.Z" --notes "Release notes..."
+   rm -f /tmp/dawarich-car-tracker-vX.Y.Z.apk /tmp/SHA256SUMS.txt
+   ```
+
+See [fastlane/README.md](fastlane/README.md) for additional Fastlane lanes (`betainc`, `storetexts`, `store`, `screenshots`).
 
 ## Privacy
 
