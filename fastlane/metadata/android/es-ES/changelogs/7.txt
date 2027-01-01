@@ -1,0 +1,4 @@
+v1.0.5:
+- Mejoras generales de estabilidad y rendimiento
+- Mejoras de seguridad, privacidad y fiabilidad
+- Correcciones menores de errores e interfaz

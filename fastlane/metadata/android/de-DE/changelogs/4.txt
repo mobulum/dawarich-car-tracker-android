@@ -1,0 +1,3 @@
+v1.0.3:
+- Optionale Google Play In-App-Bewertungsabfrage im Stand nach einiger Nutzungszeit hinzugefügt
+- Direkten Link „Bei Google Play bewerten“ hinzugefügt

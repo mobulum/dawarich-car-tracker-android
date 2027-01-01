@@ -3,6 +3,7 @@ package com.mobulum.dawarichcartracker.service
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 enum class TrackerMode {
     STOPPED,
@@ -32,7 +33,7 @@ object TrackingState {
     val status: StateFlow<TrackingStatus> = _status.asStateFlow()
 
     fun update(transform: (TrackingStatus) -> TrackingStatus) {
-        _status.value = transform(_status.value)
+        _status.update(transform)
     }
 
     fun reset(bufferedPoints: Int = 0) {

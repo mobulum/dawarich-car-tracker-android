@@ -1,0 +1,3 @@
+v1.0.3:
+- Se añadió la solicitud de reseña en la app de Google Play (solo detenido tras varios días de uso)
+- Se añadió un enlace rápido para valorar en Google Play

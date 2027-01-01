@@ -1,0 +1,4 @@
+v1.0.5:
+- General stability and performance improvements
+- Security, privacy, and reliability enhancements
+- Minor UI and bug fixes

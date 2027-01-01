@@ -8,8 +8,10 @@
     android:fillViewport="true">
 
     <LinearLayout
+        android:id="@+id/content_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
         android:gravity="center_horizontal"
         android:orientation="vertical"
         android:paddingHorizontal="@dimen/content_horizontal_padding"
@@ -19,7 +21,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:maxWidth="520dp"
             android:orientation="horizontal"
             android:paddingBottom="20dp">
 
@@ -59,7 +60,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
-            android:maxWidth="520dp"
             android:orientation="vertical"
             android:padding="22dp">
 
@@ -83,6 +83,16 @@
                 android:textColor="@color/text_primary"
                 android:textColorHint="@color/text_secondary"
                 android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/text_http_warning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/warning_insecure_http"
+                android:textColor="@color/status_warn"
+                android:textSize="12sp"
+                android:visibility="gone" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -225,7 +235,6 @@
             android:id="@+id/status_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:maxWidth="520dp"
             android:orientation="vertical"
             android:visibility="gone">
 
@@ -260,6 +269,16 @@
                     android:layout_marginTop="2dp"
                     android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/text_status_http_warning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/warning_insecure_http"
+                    android:textColor="@color/status_warn"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
 
                 <View
                     android:layout_width="match_parent"
@@ -371,6 +390,17 @@
                 android:textAllCaps="false"
                 android:textColor="@color/text_secondary"
                 android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btn_rate_app"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="2dp"
+                android:text="@string/btn_rate_app"
+                android:textAllCaps="false"
+                android:textColor="@color/accent_emerald"
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

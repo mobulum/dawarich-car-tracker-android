@@ -1,0 +1,4 @@
+v1.0.4:
+- General stability and performance improvements
+- Security, privacy, and reliability enhancements
+- Minor UI and bug fixes

@@ -1,0 +1,3 @@
+v1.0.3:
+- Ajout de l'invitation à noter l'application dans Google Play (à l'arrêt, après quelques jours d'utilisation)
+- Ajout d'un lien rapide pour noter sur Google Play

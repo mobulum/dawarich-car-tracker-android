@@ -33,6 +33,7 @@ import com.mobulum.dawarichcartracker.data.Prefs
 import com.mobulum.dawarichcartracker.network.DawarichApiClient
 import com.mobulum.dawarichcartracker.network.LoginResult
 import com.mobulum.dawarichcartracker.network.UploadResult
+import com.mobulum.dawarichcartracker.review.InAppReviewManager
 import com.mobulum.dawarichcartracker.tracking.GpsPoint
 import com.mobulum.dawarichcartracker.tracking.LocationSample
 import com.mobulum.dawarichcartracker.tracking.OverlandSerializer
@@ -44,12 +45,19 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 class TrackingService : Service() {
+
+    private data class PendingFix(
+        val point: GpsPoint,
+        val isFallbackProvider: Boolean,
+    )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var queueDb: PointQueueDb
@@ -57,10 +65,16 @@ class TrackingService : Service() {
     private lateinit var connectivityManager: ConnectivityManager
     private lateinit var notificationManager: NotificationManager
 
-    private val samplingPolicy = SamplingPolicy()
     private val flushTrigger = Channel<Unit>(Channel.CONFLATED)
+    private val notificationLock = Any()
 
+    private var fixChannel: Channel<PendingFix>? = null
+    private var fixConsumerJob: Job? = null
     private var uploadJob: Job? = null
+    private var probeJob: Job? = null
+    private var seedJob: Job? = null
+    private var initialCountJob: Job? = null
+
     private var gpsRegistered = false
     private var fallbackRegistered = false
     private var networkRegistered = false
@@ -88,7 +102,9 @@ class TrackingService : Service() {
                 lastLocationMode = if (fallbackRegistered) TrackerMode.FALLBACK_LOCATION else TrackerMode.SEARCHING_GPS
             }
             if (!authFailed && isOnline() && !serverUnreachable && !fallbackRegistered) {
-                TrackingState.update { it.copy(mode = TrackerMode.SEARCHING_GPS) }
+                TrackingState.update { state ->
+                    if (state.isRunning) state.copy(mode = TrackerMode.SEARCHING_GPS) else state
+                }
                 updateNotificationIfNeeded(force = true)
             }
         }
@@ -114,7 +130,9 @@ class TrackingService : Service() {
 
         override fun onLost(network: Network) {
             if (!isOnline() && !authFailed) {
-                TrackingState.update { it.copy(mode = TrackerMode.OFFLINE_BUFFERING) }
+                TrackingState.update { state ->
+                    if (state.isRunning) state.copy(mode = TrackerMode.OFFLINE_BUFFERING) else state
+                }
                 updateNotificationIfNeeded(force = true)
             }
         }
@@ -122,7 +140,7 @@ class TrackingService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        queueDb = PointQueueDb(this)
+        queueDb = PointQueueDb.getInstance(this)
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -139,17 +157,15 @@ class TrackingService : Service() {
         }
 
         if (!Prefs.isConfigured(this)) {
-            TrackingState.update {
-                it.copy(mode = TrackerMode.STOPPED, isRunning = false, bufferedPoints = queueDb.count())
-            }
+            TrackingState.update { it.copy(mode = TrackerMode.STOPPED, isRunning = false) }
+            refreshBufferedCountAsync(queueDb)
             stopSelf()
             return START_NOT_STICKY
         }
 
         if (!hasLocationPermission(this)) {
-            TrackingState.update {
-                it.copy(mode = TrackerMode.NO_PERMISSION, isRunning = false, bufferedPoints = queueDb.count())
-            }
+            TrackingState.update { it.copy(mode = TrackerMode.NO_PERMISSION, isRunning = false) }
+            refreshBufferedCountAsync(queueDb)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -157,24 +173,34 @@ class TrackingService : Service() {
         authFailed = false
         serverUnreachable = false
         lastLocationMode = TrackerMode.SEARCHING_GPS
-        startForegroundCompat()
+        if (!startForegroundCompat()) {
+            return START_NOT_STICKY
+        }
 
         val initialOnline = isOnline()
-        val pendingCount = queueDb.count()
         TrackingState.update {
             it.copy(
                 mode = if (initialOnline) TrackerMode.SEARCHING_GPS else TrackerMode.OFFLINE_BUFFERING,
                 isRunning = true,
-                bufferedPoints = pendingCount,
                 lastUploadError = "",
             )
         }
 
+        startFixConsumer()
         startLocationUpdates()
         registerNetworkCallback()
         startUploadLoop()
-        if (initialOnline && pendingCount == 0) {
-            probeServerReachability()
+
+        initialCountJob?.cancel()
+        initialCountJob = scope.launch {
+            val pendingCount = queueDb.count()
+            if (!isActive) return@launch
+            TrackingState.update { state ->
+                if (state.isRunning) state.copy(bufferedPoints = pendingCount) else state
+            }
+            if (initialOnline && pendingCount == 0) {
+                probeServerReachability()
+            }
         }
         updateNotificationIfNeeded(force = true)
 
@@ -202,33 +228,122 @@ class TrackingService : Service() {
             runCatching { connectivityManager.unregisterNetworkCallback(networkCallback) }
             networkRegistered = false
         }
+
+        initialCountJob?.cancel()
+        initialCountJob = null
+        probeJob?.cancel()
+        probeJob = null
+        seedJob?.cancel()
+        seedJob = null
         uploadJob?.cancel()
         uploadJob = null
-        samplingPolicy.reset()
+        fixConsumerJob?.cancel()
+        fixConsumerJob = null
+        fixChannel?.close()
+        fixChannel = null
+
         serverUnreachable = false
         lastLocationMode = TrackerMode.STOPPED
 
-        val remaining = runCatching { queueDb.count() }.getOrDefault(0)
+        val failed = authFailed
+        val db = queueDb
         TrackingState.update {
             it.copy(
-                mode = if (authFailed) TrackerMode.AUTH_ERROR else TrackerMode.STOPPED,
+                mode = if (failed) TrackerMode.AUTH_ERROR else TrackerMode.STOPPED,
                 isRunning = false,
-                bufferedPoints = remaining,
             )
+        }
+        refreshBufferedCountAsync(db)
+    }
+
+    private fun startForegroundCompat(): Boolean {
+        val notification = buildNotification(TrackingState.status.value)
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ServiceCompat.startForeground(
+                    this,
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+            true
+        } catch (_: SecurityException) {
+            TrackingState.update { it.copy(mode = TrackerMode.NO_PERMISSION, isRunning = false) }
+            stopSelf()
+            false
+        } catch (_: IllegalStateException) {
+            TrackingState.update { it.copy(mode = TrackerMode.STOPPED, isRunning = false) }
+            stopSelf()
+            false
         }
     }
 
-    private fun startForegroundCompat() {
-        val notification = buildNotification(TrackingState.status.value)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ServiceCompat.startForeground(
-                this,
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
-            )
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+    private fun startFixConsumer() {
+        if (fixConsumerJob?.isActive == true && fixChannel != null) return
+        fixConsumerJob?.cancel()
+        fixChannel?.close()
+
+        val channel = Channel<PendingFix>(Channel.BUFFERED)
+        fixChannel = channel
+        fixConsumerJob = scope.launch {
+            val policy = SamplingPolicy()
+            for (pending in channel) {
+                ensureActive()
+                val raw = pending.point
+                val decision = policy.evaluate(
+                    LocationSample(
+                        latitude = raw.latitude,
+                        longitude = raw.longitude,
+                        timestampMs = raw.timestampMs,
+                        speedMps = raw.speedMps,
+                        accuracyM = raw.horizontalAccuracyM,
+                        isFallbackProvider = pending.isFallbackProvider,
+                    ),
+                )
+                if (!decision.accept) continue
+
+                val (batteryLevel, batteryState) = readBatteryInfo()
+                val point = raw.copy(
+                    batteryLevel = batteryLevel,
+                    batteryState = batteryState,
+                    isMoving = decision.isMoving,
+                )
+                val featureJson = OverlandSerializer.toFeatureJson(point)
+                val locMode = when {
+                    decision.isFallback -> TrackerMode.FALLBACK_LOCATION
+                    decision.isMoving -> TrackerMode.ACTIVE_MOVING
+                    else -> TrackerMode.STATIONARY
+                }
+                val queueSize = queueDb.enqueue(featureJson, point.timestampMs)
+                if (!isActive) break
+
+                lastLocationMode = locMode
+                val currentMode = when {
+                    authFailed -> TrackerMode.AUTH_ERROR
+                    !isOnline() || serverUnreachable -> TrackerMode.OFFLINE_BUFFERING
+                    else -> locMode
+                }
+                TrackingState.update { state ->
+                    if (!state.isRunning) {
+                        state
+                    } else {
+                        state.copy(
+                            mode = currentMode,
+                            bufferedPoints = queueSize,
+                            lastFixTimeMs = point.timestampMs,
+                            lastSpeedKmh = (point.speedMps ?: 0f) * 3.6f,
+                            lastAccuracyM = point.horizontalAccuracyM ?: -1f,
+                        )
+                    }
+                }
+                if (queueSize >= IMMEDIATE_FLUSH_THRESHOLD) {
+                    flushTrigger.trySend(Unit)
+                }
+                updateNotificationIfNeeded(force = false)
+            }
         }
     }
 
@@ -289,13 +404,18 @@ class TrackingService : Service() {
                 fallbackRegistered = true
             }
 
-            seedFromLastKnownLocation(availableProviders)
+            seedJob?.cancel()
+            seedJob = scope.launch {
+                seedFromLastKnownLocation(availableProviders)
+            }
         } catch (_: SecurityException) {
             TrackingState.update { it.copy(mode = TrackerMode.NO_PERMISSION, isRunning = false) }
             stopSelf()
         } catch (_: IllegalArgumentException) {
             if (!authFailed && isOnline() && !serverUnreachable) {
-                TrackingState.update { it.copy(mode = TrackerMode.SEARCHING_GPS) }
+                TrackingState.update { state ->
+                    if (state.isRunning) state.copy(mode = TrackerMode.SEARCHING_GPS) else state
+                }
             }
         }
     }
@@ -339,13 +459,18 @@ class TrackingService : Service() {
         val apiKey = Prefs.getApiKey(this)
         if (serverUrl.isBlank() || apiKey.isBlank()) return
 
-        scope.launch {
-            when (val result = DawarichApiClient.verifyApiKey(serverUrl, apiKey)) {
+        probeJob?.cancel()
+        probeJob = scope.launch {
+            val result = DawarichApiClient.verifyApiKey(serverUrl, apiKey)
+            if (!isActive) return@launch
+            when (result) {
                 is LoginResult.Success -> {
                     serverUnreachable = false
                     if (!authFailed) {
                         TrackingState.update { state ->
-                            if (state.mode == TrackerMode.OFFLINE_BUFFERING) {
+                            if (!state.isRunning) {
+                                state
+                            } else if (state.mode == TrackerMode.OFFLINE_BUFFERING) {
                                 state.copy(mode = lastLocationMode, lastUploadError = "")
                             } else {
                                 state.copy(lastUploadError = "")
@@ -357,19 +482,27 @@ class TrackingService : Service() {
                 is LoginResult.Error -> {
                     if (result.code == 401 || result.code == 403) {
                         authFailed = true
-                        TrackingState.update {
-                            it.copy(
-                                mode = TrackerMode.AUTH_ERROR,
-                                lastUploadError = "HTTP ${result.code}",
-                            )
+                        TrackingState.update { state ->
+                            if (!state.isRunning) {
+                                state
+                            } else {
+                                state.copy(
+                                    mode = TrackerMode.AUTH_ERROR,
+                                    lastUploadError = "HTTP ${result.code}",
+                                )
+                            }
                         }
                     } else {
                         serverUnreachable = true
-                        TrackingState.update {
-                            it.copy(
-                                mode = TrackerMode.OFFLINE_BUFFERING,
-                                lastUploadError = result.message,
-                            )
+                        TrackingState.update { state ->
+                            if (!state.isRunning) {
+                                state
+                            } else {
+                                state.copy(
+                                    mode = TrackerMode.OFFLINE_BUFFERING,
+                                    lastUploadError = result.message,
+                                )
+                            }
                         }
                     }
                     updateNotificationIfNeeded(force = true)
@@ -396,27 +529,12 @@ class TrackingService : Service() {
         val speedMps = if (location.hasSpeed()) location.speed else null
         val accuracyM = if (location.hasAccuracy()) location.accuracy else null
         val timestampMs = if (location.time > 0L) location.time else System.currentTimeMillis()
-
-        val decision = samplingPolicy.evaluate(
-            LocationSample(
-                latitude = location.latitude,
-                longitude = location.longitude,
-                timestampMs = timestampMs,
-                speedMps = speedMps,
-                accuracyM = accuracyM,
-                isFallbackProvider = isFallbackProvider,
-            ),
-        )
-
-        if (!decision.accept) return
-
-        val (batteryLevel, batteryState) = readBatteryInfo()
         val verticalAccuracy = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && location.hasVerticalAccuracy()) {
             location.verticalAccuracyMeters
         } else {
             null
         }
-        val point = GpsPoint(
+        val rawPoint = GpsPoint(
             latitude = location.latitude,
             longitude = location.longitude,
             timestampMs = timestampMs,
@@ -426,40 +544,11 @@ class TrackingService : Service() {
             verticalAccuracyM = verticalAccuracy,
             courseDeg = if (location.hasBearing()) location.bearing else null,
             deviceId = Prefs.getDeviceId(this),
-            batteryLevel = batteryLevel,
-            batteryState = batteryState,
-            isMoving = decision.isMoving,
+            batteryLevel = null,
+            batteryState = null,
+            isMoving = false,
         )
-
-        val featureJson = OverlandSerializer.toFeatureJson(point)
-        val locMode = when {
-            decision.isFallback -> TrackerMode.FALLBACK_LOCATION
-            decision.isMoving -> TrackerMode.ACTIVE_MOVING
-            else -> TrackerMode.STATIONARY
-        }
-        lastLocationMode = locMode
-
-        scope.launch {
-            val queueSize = queueDb.enqueue(featureJson, timestampMs)
-            val currentMode = when {
-                authFailed -> TrackerMode.AUTH_ERROR
-                !isOnline() || serverUnreachable -> TrackerMode.OFFLINE_BUFFERING
-                else -> locMode
-            }
-            TrackingState.update {
-                it.copy(
-                    mode = currentMode,
-                    bufferedPoints = queueSize,
-                    lastFixTimeMs = timestampMs,
-                    lastSpeedKmh = (speedMps ?: 0f) * 3.6f,
-                    lastAccuracyM = accuracyM ?: -1f,
-                )
-            }
-            if (queueSize >= IMMEDIATE_FLUSH_THRESHOLD) {
-                flushTrigger.trySend(Unit)
-            }
-            updateNotificationIfNeeded(force = false)
-        }
+        fixChannel?.trySend(PendingFix(rawPoint, isFallbackProvider))
     }
 
     private fun startUploadLoop() {
@@ -495,11 +584,13 @@ class TrackingService : Service() {
      * - true when at least one batch uploaded successfully
      * - false when upload failed with a retryable error
      */
-    private fun flushQueueOnce(): Boolean? {
+    private suspend fun flushQueueOnce(): Boolean? {
         if (!isOnline()) {
             val pending = queueDb.count()
             if (!authFailed) {
-                TrackingState.update { it.copy(mode = TrackerMode.OFFLINE_BUFFERING, bufferedPoints = pending) }
+                TrackingState.update { state ->
+                    if (state.isRunning) state.copy(mode = TrackerMode.OFFLINE_BUFFERING, bufferedPoints = pending) else state
+                }
                 updateNotificationIfNeeded(force = false)
             }
             return null
@@ -511,6 +602,7 @@ class TrackingService : Service() {
 
         var uploadedAny = false
         while (true) {
+            currentCoroutineContext().ensureActive()
             val batch = queueDb.peekBatch(MAX_BATCH_SIZE)
             if (batch.isEmpty()) {
                 return if (uploadedAny) true else null
@@ -521,39 +613,54 @@ class TrackingService : Service() {
                 is UploadResult.Success -> {
                     serverUnreachable = false
                     queueDb.deleteByIds(batch.map { it.id })
+                    InAppReviewManager.recordUploadedPoints(applicationContext, batch.size)
                     val remaining = queueDb.count()
-                    TrackingState.update {
-                        it.copy(
-                            mode = lastLocationMode,
-                            bufferedPoints = remaining,
-                            uploadedCount = it.uploadedCount + batch.size,
-                            lastUploadTimeMs = System.currentTimeMillis(),
-                            lastUploadError = "",
-                        )
+                    TrackingState.update { state ->
+                        if (!state.isRunning) {
+                            state.copy(bufferedPoints = remaining, uploadedCount = state.uploadedCount + batch.size)
+                        } else {
+                            state.copy(
+                                mode = lastLocationMode,
+                                bufferedPoints = remaining,
+                                uploadedCount = state.uploadedCount + batch.size,
+                                lastUploadTimeMs = System.currentTimeMillis(),
+                                lastUploadError = "",
+                            )
+                        }
                     }
                     uploadedAny = true
                     updateNotificationIfNeeded(force = false)
                 }
                 is UploadResult.Unauthorized -> {
                     authFailed = true
-                    TrackingState.update {
-                        it.copy(
-                            mode = TrackerMode.AUTH_ERROR,
-                            lastUploadError = "HTTP ${result.code}",
-                            bufferedPoints = queueDb.count(),
-                        )
+                    val remaining = queueDb.count()
+                    TrackingState.update { state ->
+                        if (!state.isRunning) {
+                            state.copy(bufferedPoints = remaining)
+                        } else {
+                            state.copy(
+                                mode = TrackerMode.AUTH_ERROR,
+                                lastUploadError = "HTTP ${result.code}",
+                                bufferedPoints = remaining,
+                            )
+                        }
                     }
                     updateNotificationIfNeeded(force = true)
                     return false
                 }
                 is UploadResult.RetryableError -> {
                     serverUnreachable = true
-                    TrackingState.update {
-                        it.copy(
-                            mode = TrackerMode.OFFLINE_BUFFERING,
-                            lastUploadError = result.message,
-                            bufferedPoints = queueDb.count(),
-                        )
+                    val remaining = queueDb.count()
+                    TrackingState.update { state ->
+                        if (!state.isRunning) {
+                            state.copy(bufferedPoints = remaining)
+                        } else {
+                            state.copy(
+                                mode = TrackerMode.OFFLINE_BUFFERING,
+                                lastUploadError = result.message,
+                                bufferedPoints = remaining,
+                            )
+                        }
                     }
                     updateNotificationIfNeeded(force = false)
                     return false
@@ -600,13 +707,20 @@ class TrackingService : Service() {
 
     private fun updateNotificationIfNeeded(force: Boolean) {
         val state = TrackingState.status.value
-        val now = System.currentTimeMillis()
-        if (!force && state.mode == lastNotifiedMode && now - lastNotificationUpdateMs < NOTIF_UPDATE_MIN_MS) {
-            return
+        if (!state.isRunning) return
+        val shouldNotify = synchronized(notificationLock) {
+            val now = System.currentTimeMillis()
+            if (!force && state.mode == lastNotifiedMode && now - lastNotificationUpdateMs < NOTIF_UPDATE_MIN_MS) {
+                false
+            } else {
+                lastNotifiedMode = state.mode
+                lastNotificationUpdateMs = now
+                true
+            }
         }
-        lastNotifiedMode = state.mode
-        lastNotificationUpdateMs = now
-        notificationManager.notify(NOTIFICATION_ID, buildNotification(state))
+        if (shouldNotify) {
+            notificationManager.notify(NOTIFICATION_ID, buildNotification(state))
+        }
     }
 
     private fun buildNotification(state: TrackingStatus): Notification {
@@ -668,11 +782,28 @@ class TrackingService : Service() {
         const val ACTION_START = "com.mobulum.dawarichcartracker.action.START"
         const val ACTION_STOP = "com.mobulum.dawarichcartracker.action.STOP"
 
+        private val ioRefreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+        private fun refreshBufferedCountAsync(db: PointQueueDb) {
+            ioRefreshScope.launch {
+                val remaining = runCatching { db.count() }.getOrDefault(0)
+                TrackingState.update { it.copy(bufferedPoints = remaining) }
+            }
+        }
+
         fun hasLocationPermission(context: Context): Boolean =
             ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.ACCESS_FINE_LOCATION,
             ) == PackageManager.PERMISSION_GRANTED
+
+        fun hasBackgroundLocationPermission(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
+            return ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_BACKGROUND_LOCATION,
+            ) == PackageManager.PERMISSION_GRANTED
+        }
 
         fun start(context: Context) {
             val intent = Intent(context, TrackingService::class.java).setAction(ACTION_START)

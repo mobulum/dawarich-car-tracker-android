@@ -54,4 +54,11 @@
     <string name="error_otp_required">请输入 2FA 验证码。</string>
     <string name="msg_otp_required">需要双重验证，请输入 6 位验证码。</string>
     <string name="error_location_permission_required">GPS 记录需要精确定位权限。</string>
+    <string name="btn_rate_app">在 Google Play 上评分</string>
+    <string name="dialog_location_perm_title">需要位置权限</string>
+    <string name="dialog_location_perm_rationale_msg">Dawarich Car Tracker 需要精确位置权限，以便将车辆轨迹记录到您的 Dawarich 服务器。</string>
+    <string name="dialog_location_perm_settings_msg">位置权限已被永久拒绝。请打开应用设置以允许精确位置访问。</string>
+    <string name="dialog_bg_perm_settings_msg">如需在后台持续记录，请打开应用设置，并在位置权限中选择“始终允许”。</string>
+    <string name="btn_open_settings">打开设置</string>
+    <string name="warning_insecure_http">警告：HTTP 会以未加密方式发送您的凭据和 GPS 位置。请尽可能使用 HTTPS。</string>
 </resources>

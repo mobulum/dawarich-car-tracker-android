@@ -54,4 +54,11 @@
     <string name="error_otp_required">يرجى إدخال رمز 2FA.</string>
     <string name="msg_otp_required">المصادقة الثنائية مطلوبة. أدخل الرمز المكوّن من 6 أرقام.</string>
     <string name="error_location_permission_required">إذن الموقع الدقيق مطلوب لتتبع GPS.</string>
+    <string name="btn_rate_app">قيّم التطبيق على Google Play</string>
+    <string name="dialog_location_perm_title">إذن الموقع مطلوب</string>
+    <string name="dialog_location_perm_rationale_msg">يحتاج Dawarich Car Tracker إلى إذن الموقع الدقيق لتسجيل مسار سيارتك على خادم Dawarich الخاص بك.</string>
+    <string name="dialog_location_perm_settings_msg">تم رفض إذن الموقع نهائيًا. افتح إعدادات التطبيق للسماح بالوصول إلى الموقع الدقيق.</string>
+    <string name="dialog_bg_perm_settings_msg">لمواصلة التتبع في الخلفية، افتح إعدادات التطبيق واختر &quot;السماح طوال الوقت&quot; للموقع.</string>
+    <string name="btn_open_settings">فتح الإعدادات</string>
+    <string name="warning_insecure_http">تحذير: يرسل HTTP بيانات اعتمادك وموقع GPS بدون تشفير. استخدم HTTPS متى أمكن ذلك.</string>
 </resources>

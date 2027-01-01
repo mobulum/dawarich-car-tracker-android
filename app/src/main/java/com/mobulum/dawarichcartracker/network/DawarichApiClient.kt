@@ -66,13 +66,15 @@ object DawarichApiClient {
 
     fun sendBatch(serverUrl: String, apiKey: String, batchJson: String): UploadResult {
         val base = Prefs.normalizeServerUrl(serverUrl)
+        var conn: HttpURLConnection? = null
         return try {
-            val conn = openConnection("$base/api/v1/overland/batches", "POST", apiKey)
+            conn = openConnection("$base/api/v1/overland/batches", "POST", apiKey)
             conn.doOutput = true
             conn.outputStream.use { it.write(batchJson.toByteArray(Charsets.UTF_8)) }
 
             val code = conn.responseCode
-            conn.disconnect()
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            stream?.use { it.close() }
             when (code) {
                 200, 201 -> UploadResult.Success
                 401, 403 -> UploadResult.Unauthorized(code)
@@ -80,6 +82,8 @@ object DawarichApiClient {
             }
         } catch (e: Exception) {
             UploadResult.RetryableError(0, e.message ?: e.javaClass.simpleName)
+        } finally {
+            conn?.disconnect()
         }
     }
 
@@ -126,13 +130,13 @@ object DawarichApiClient {
         }
     }
 
-    private fun <T> executeJsonRequest(
+    private fun executeJsonRequest(
         urlString: String,
         method: String,
         body: String?,
         bearerToken: String?,
-        parser: (Int, String) -> T,
-    ): T {
+        parser: (Int, String) -> LoginResult,
+    ): LoginResult {
         var conn: HttpURLConnection? = null
         return try {
             conn = openConnection(urlString, method, bearerToken)
@@ -147,8 +151,7 @@ object DawarichApiClient {
             }.orEmpty()
             parser(code, text)
         } catch (e: Exception) {
-            @Suppress("UNCHECKED_CAST")
-            LoginResult.Error(0, e.message ?: e.javaClass.simpleName) as T
+            LoginResult.Error(0, e.message ?: e.javaClass.simpleName)
         } finally {
             conn?.disconnect()
         }

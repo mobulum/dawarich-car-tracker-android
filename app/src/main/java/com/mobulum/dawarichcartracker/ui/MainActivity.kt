@@ -1,20 +1,23 @@
 package com.mobulum.dawarichcartracker.ui
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -23,6 +26,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -32,6 +36,7 @@ import com.mobulum.dawarichcartracker.data.PointQueueDb
 import com.mobulum.dawarichcartracker.data.Prefs
 import com.mobulum.dawarichcartracker.network.DawarichApiClient
 import com.mobulum.dawarichcartracker.network.LoginResult
+import com.mobulum.dawarichcartracker.review.InAppReviewManager
 import com.mobulum.dawarichcartracker.service.TrackerMode
 import com.mobulum.dawarichcartracker.service.TrackingService
 import com.mobulum.dawarichcartracker.service.TrackingState
@@ -44,10 +49,12 @@ import java.util.Date
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var contentContainer: LinearLayout
     private lateinit var loginContainer: LinearLayout
     private lateinit var statusContainer: LinearLayout
 
     private lateinit var inputServerUrl: EditText
+    private lateinit var textHttpWarning: TextView
     private lateinit var inputDeviceId: EditText
     private lateinit var inputEmail: EditText
     private lateinit var inputPassword: EditText
@@ -61,6 +68,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var textStatusBadge: TextView
     private lateinit var textServerInfo: TextView
     private lateinit var textAccountInfo: TextView
+    private lateinit var textStatusHttpWarning: TextView
     private lateinit var textGpsInfo: TextView
     private lateinit var textBufferInfo: TextView
     private lateinit var textUploadInfo: TextView
@@ -71,6 +79,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnBatteryOpt: Button
     private lateinit var btnToggleTracking: Button
     private lateinit var btnSignOut: Button
+    private lateinit var btnRateApp: Button
 
     private var useApiKeyMode = false
     private var pendingOtpChallengeToken: String? = null
@@ -91,19 +100,45 @@ class MainActivity : AppCompatActivity() {
         } else {
             pendingLoginStart = false
             showLoginError(getString(R.string.error_location_permission_required))
+            if (!shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
+                showPermissionSettingsDialog(
+                    titleRes = R.string.dialog_location_perm_title,
+                    messageRes = R.string.dialog_location_perm_settings_msg,
+                )
+            }
         }
         updatePermissionBanner()
     }
 
     private val backgroundPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) {
+    ) { granted ->
         updatePermissionBanner()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            !granted &&
+            !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        ) {
+            showPermissionSettingsDialog(
+                titleRes = R.string.bg_location_disclosure_title,
+                messageRes = R.string.dialog_bg_perm_settings_msg,
+            )
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         setContentView(R.layout.activity_main)
+
+        if (savedInstanceState != null) {
+            useApiKeyMode = savedInstanceState.getBoolean(KEY_USE_API_KEY_MODE, false)
+            pendingOtpChallengeToken = savedInstanceState.getString(KEY_PENDING_OTP_TOKEN)
+            pendingLoginStart = savedInstanceState.getBoolean(KEY_PENDING_LOGIN_START, false)
+        }
+
         val rootScroll = findViewById<View>(R.id.root_scroll)
         ViewCompat.setOnApplyWindowInsetsListener(rootScroll) { view, windowInsets ->
             val insets = windowInsets.getInsets(
@@ -115,7 +150,10 @@ class MainActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
         bindViews()
+        applyResponsiveWidthCap(rootScroll)
+        applyAuthModeUi()
         setupListeners()
+        InAppReviewManager.recordAppLaunch(this)
         if (!applyDebugDemoIntent(intent)) {
             refreshUiMode()
         }
@@ -127,6 +165,13 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_USE_API_KEY_MODE, useApiKeyMode)
+        outState.putString(KEY_PENDING_OTP_TOKEN, pendingOtpChallengeToken)
+        outState.putBoolean(KEY_PENDING_LOGIN_START, pendingLoginStart)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -148,6 +193,12 @@ class MainActivity : AppCompatActivity() {
         ) {
             startTrackingNow()
         }
+        InAppReviewManager.maybeRequestReview(
+            activity = this,
+            status = TrackingState.status.value,
+            isDemoMode = activeDemoMode != null,
+            hasBlockingBanner = permissionBanner.visibility == View.VISIBLE,
+        )
     }
 
     private fun applyDebugDemoIntent(intent: Intent?): Boolean {
@@ -178,6 +229,7 @@ class MainActivity : AppCompatActivity() {
                 loginContainer.visibility = View.GONE
                 statusContainer.visibility = View.VISIBLE
                 permissionBanner.visibility = View.GONE
+                textStatusHttpWarning.visibility = View.GONE
                 textServerInfo.text = "https://dawarich.example.com"
                 textAccountInfo.text = "driver@example.com  •  car-tablet"
                 TrackingState.update {
@@ -198,6 +250,7 @@ class MainActivity : AppCompatActivity() {
                 loginContainer.visibility = View.GONE
                 statusContainer.visibility = View.VISIBLE
                 permissionBanner.visibility = View.GONE
+                textStatusHttpWarning.visibility = View.GONE
                 textServerInfo.text = "https://dawarich.example.com"
                 textAccountInfo.text = "driver@example.com  •  car-tablet"
                 TrackingState.update {
@@ -223,10 +276,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
+        contentContainer = findViewById(R.id.content_container)
         loginContainer = findViewById(R.id.login_container)
         statusContainer = findViewById(R.id.status_container)
 
         inputServerUrl = findViewById(R.id.input_server_url)
+        textHttpWarning = findViewById(R.id.text_http_warning)
         inputDeviceId = findViewById(R.id.input_device_id)
         inputEmail = findViewById(R.id.input_email)
         inputPassword = findViewById(R.id.input_password)
@@ -240,6 +295,7 @@ class MainActivity : AppCompatActivity() {
         textStatusBadge = findViewById(R.id.text_status_badge)
         textServerInfo = findViewById(R.id.text_server_info)
         textAccountInfo = findViewById(R.id.text_account_info)
+        textStatusHttpWarning = findViewById(R.id.text_status_http_warning)
         textGpsInfo = findViewById(R.id.text_gps_info)
         textBufferInfo = findViewById(R.id.text_buffer_info)
         textUploadInfo = findViewById(R.id.text_upload_info)
@@ -250,26 +306,62 @@ class MainActivity : AppCompatActivity() {
         btnBatteryOpt = findViewById(R.id.btn_battery_opt)
         btnToggleTracking = findViewById(R.id.btn_toggle_tracking)
         btnSignOut = findViewById(R.id.btn_sign_out)
+        btnRateApp = findViewById(R.id.btn_rate_app)
 
         inputServerUrl.setText(Prefs.getServerUrl(this))
         inputDeviceId.setText(Prefs.getDeviceId(this))
+        updateHttpWarning()
+    }
+
+    private fun applyResponsiveWidthCap(rootScroll: View) {
+        val maxContentWidthPx = resources.getDimensionPixelSize(R.dimen.content_max_width)
+        rootScroll.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            val availableWidth = rootScroll.width - rootScroll.paddingLeft - rootScroll.paddingRight
+            if (availableWidth <= 0) return@addOnLayoutChangeListener
+            val desiredWidth = maxContentWidthPx + contentContainer.paddingLeft + contentContainer.paddingRight
+            val targetWidth = if (availableWidth > desiredWidth) desiredWidth else ViewGroup.LayoutParams.MATCH_PARENT
+            if (contentContainer.layoutParams.width != targetWidth) {
+                contentContainer.post {
+                    val lp = contentContainer.layoutParams
+                    if (lp.width != targetWidth) {
+                        lp.width = targetWidth
+                        contentContainer.layoutParams = lp
+                    }
+                }
+            }
+        }
+    }
+
+    private fun applyAuthModeUi() {
+        if (useApiKeyMode) {
+            emailFieldsGroup.visibility = View.GONE
+            inputApiKey.visibility = View.VISIBLE
+            btnToggleAuthMode.text = getString(R.string.btn_use_email_password)
+        } else {
+            emailFieldsGroup.visibility = View.VISIBLE
+            inputApiKey.visibility = View.GONE
+            btnToggleAuthMode.text = getString(R.string.btn_use_api_key)
+        }
+        inputOtp.visibility = if (pendingOtpChallengeToken != null) View.VISIBLE else View.GONE
+    }
+
+    private fun updateHttpWarning() {
+        val normalized = Prefs.normalizeServerUrl(inputServerUrl.text.toString())
+        textHttpWarning.visibility = if (normalized.startsWith("http://", ignoreCase = true)) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
     }
 
     private fun setupListeners() {
+        inputServerUrl.doAfterTextChanged { updateHttpWarning() }
+
         btnToggleAuthMode.setOnClickListener {
             useApiKeyMode = !useApiKeyMode
             pendingOtpChallengeToken = null
-            inputOtp.visibility = View.GONE
             inputOtp.setText("")
-            if (useApiKeyMode) {
-                emailFieldsGroup.visibility = View.GONE
-                inputApiKey.visibility = View.VISIBLE
-                btnToggleAuthMode.text = getString(R.string.btn_use_email_password)
-            } else {
-                emailFieldsGroup.visibility = View.VISIBLE
-                inputApiKey.visibility = View.GONE
-                btnToggleAuthMode.text = getString(R.string.btn_use_api_key)
-            }
+            applyAuthModeUi()
             textLoginError.visibility = View.GONE
         }
 
@@ -278,6 +370,12 @@ class MainActivity : AppCompatActivity() {
         btnToggleTracking.setOnClickListener {
             if (TrackingState.status.value.isRunning || Prefs.isTrackingEnabled(this)) {
                 TrackingService.stop(this)
+                InAppReviewManager.maybeRequestReview(
+                    activity = this,
+                    status = TrackingState.status.value,
+                    isDemoMode = activeDemoMode != null,
+                    hasBlockingBanner = permissionBanner.visibility == View.VISIBLE,
+                )
             } else {
                 Prefs.setTrackingEnabled(this, true)
                 ensurePermissionsAndStart()
@@ -292,19 +390,27 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        btnBatteryOpt.setOnClickListener { requestIgnoreBatteryOptimizations() }
+        btnBatteryOpt.setOnClickListener { openBatteryOptimizationSettings() }
 
         btnSignOut.setOnClickListener {
             TrackingService.stop(this)
             Prefs.clearSession(this)
-            val remaining = PointQueueDb(this).count()
-            TrackingState.reset(bufferedPoints = remaining)
             pendingOtpChallengeToken = null
             inputOtp.visibility = View.GONE
             inputOtp.setText("")
             inputPassword.setText("")
             inputApiKey.setText("")
             refreshUiMode()
+            lifecycleScope.launch {
+                withContext(Dispatchers.IO) {
+                    PointQueueDb.getInstance(this@MainActivity).clear()
+                }
+                TrackingState.reset(bufferedPoints = 0)
+            }
+        }
+
+        btnRateApp.setOnClickListener {
+            InAppReviewManager.openStoreListing(this)
         }
     }
 
@@ -407,16 +513,23 @@ class MainActivity : AppCompatActivity() {
     private fun refreshUiMode() {
         val configured = Prefs.isConfigured(this)
         if (configured) {
+            val serverUrl = Prefs.getServerUrl(this)
             loginContainer.visibility = View.GONE
             statusContainer.visibility = View.VISIBLE
-            textServerInfo.text = Prefs.getServerUrl(this)
+            textServerInfo.text = serverUrl
             val email = Prefs.getEmail(this).ifBlank { getString(R.string.label_api_key_auth) }
             textAccountInfo.text = "$email  •  ${Prefs.getDeviceId(this)}"
+            textStatusHttpWarning.visibility = if (serverUrl.startsWith("http://", ignoreCase = true)) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
             updatePermissionBanner()
             renderStatus(TrackingState.status.value)
         } else {
             loginContainer.visibility = View.VISIBLE
             statusContainer.visibility = View.GONE
+            updateHttpWarning()
         }
     }
 
@@ -470,7 +583,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun ensurePermissionsAndStart() {
         val permsToRequest = ArrayList<String>()
-        if (!TrackingService.hasLocationPermission(this)) {
+        val needsLocation = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        ) != PackageManager.PERMISSION_GRANTED
+        if (needsLocation) {
             permsToRequest.add(Manifest.permission.ACCESS_FINE_LOCATION)
             permsToRequest.add(Manifest.permission.ACCESS_COARSE_LOCATION)
         }
@@ -482,11 +599,42 @@ class MainActivity : AppCompatActivity() {
 
         if (permsToRequest.isNotEmpty()) {
             pendingLoginStart = true
-            foregroundPermissionLauncher.launch(permsToRequest.toTypedArray())
+            if (needsLocation && shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.dialog_location_perm_title)
+                    .setMessage(R.string.dialog_location_perm_rationale_msg)
+                    .setPositiveButton(R.string.btn_continue) { _, _ ->
+                        foregroundPermissionLauncher.launch(permsToRequest.toTypedArray())
+                    }
+                    .setNegativeButton(android.R.string.cancel) { _, _ ->
+                        pendingLoginStart = false
+                    }
+                    .show()
+            } else {
+                foregroundPermissionLauncher.launch(permsToRequest.toTypedArray())
+            }
         } else {
             startTrackingNow()
             maybePromptBackgroundLocation()
         }
+    }
+
+    private fun showPermissionSettingsDialog(titleRes: Int, messageRes: Int) {
+        AlertDialog.Builder(this)
+            .setTitle(titleRes)
+            .setMessage(messageRes)
+            .setPositiveButton(R.string.btn_open_settings) { _, _ ->
+                openAppSettings()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun openAppSettings() {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", packageName, null)
+        }
+        runCatching { startActivity(intent) }
     }
 
     private fun startTrackingNow() {
@@ -494,13 +642,8 @@ class MainActivity : AppCompatActivity() {
         TrackingService.start(this)
     }
 
-    private fun hasBackgroundLocation(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
-        return ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.ACCESS_BACKGROUND_LOCATION,
-        ) == PackageManager.PERMISSION_GRANTED
-    }
+    private fun hasBackgroundLocation(): Boolean =
+        TrackingService.hasBackgroundLocationPermission(this)
 
     private fun isIgnoringBatteryOptimizations(): Boolean {
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -534,15 +677,17 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    @SuppressLint("BatteryLife")
-    private fun requestIgnoreBatteryOptimizations() {
+    private fun openBatteryOptimizationSettings() {
         try {
-            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                data = Uri.parse("package:$packageName")
-            }
-            startActivity(intent)
-        } catch (_: Exception) {
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        } catch (_: Exception) {
+            openAppSettings()
         }
+    }
+
+    companion object {
+        private const val KEY_USE_API_KEY_MODE = "state_use_api_key_mode"
+        private const val KEY_PENDING_OTP_TOKEN = "state_pending_otp_token"
+        private const val KEY_PENDING_LOGIN_START = "state_pending_login_start"
     }
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Allows cleartext HTTP so self-hosted LAN Dawarich instances (e.g. http://192.168.x.x:3000)
+    continue to work, since Android NSC cannot wildcard private RFC1918 IP ranges.
+    Only system-trusted CAs are permitted (no user-installed CAs in release builds).
+    MainActivity displays a non-blocking warning when an http:// URL is used.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

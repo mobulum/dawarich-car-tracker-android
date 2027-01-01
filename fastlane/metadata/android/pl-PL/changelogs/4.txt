@@ -1,0 +1,3 @@
+v1.0.3:
+- Dodano delikatną prośbę o ocenę w Google Play (wyłącznie na postoju po paru dniach używania)
+- Dodano szybki link „Oceń w Google Play”

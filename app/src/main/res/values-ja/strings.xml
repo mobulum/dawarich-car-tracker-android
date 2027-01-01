@@ -54,4 +54,11 @@
     <string name="error_otp_required">2FA コードを入力してください。</string>
     <string name="msg_otp_required">二要素認証が必要です。6 桁のコードを入力してください。</string>
     <string name="error_location_permission_required">GPS 記録には正確な位置情報の権限が必要です。</string>
+    <string name="btn_rate_app">Google Playで評価する</string>
+    <string name="dialog_location_perm_title">位置情報の権限が必要です</string>
+    <string name="dialog_location_perm_rationale_msg">Dawarich Car Tracker は、車両の移動ルートを Dawarich サーバーに記録するため、正確な位置情報へのアクセスが必要です。</string>
+    <string name="dialog_location_perm_settings_msg">位置情報の権限が永久に拒否されています。アプリの設定を開いて、正確な位置情報へのアクセスを許可してください。</string>
+    <string name="dialog_bg_perm_settings_msg">バックグラウンドで記録を続けるには、アプリの設定を開き、位置情報で「常に許可」を選択してください。</string>
+    <string name="btn_open_settings">設定を開く</string>
+    <string name="warning_insecure_http">警告: HTTP では認証情報と GPS 位置情報が暗号化されずに送信されます。可能な限り HTTPS を使用してください。</string>
 </resources>

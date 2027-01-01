@@ -1,0 +1,3 @@
+v1.0.3:
+- Added optional Google Play In-App Review prompt after real stationary use
+- Added a quick Rate on Google Play link

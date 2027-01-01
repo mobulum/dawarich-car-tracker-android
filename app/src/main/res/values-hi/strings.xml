@@ -54,4 +54,11 @@
     <string name="error_otp_required">कृपया अपना 2FA कोड दर्ज करें।</string>
     <string name="msg_otp_required">दो-चरणीय प्रमाणीकरण आवश्यक है। 6 अंकों का कोड दर्ज करें।</string>
     <string name="error_location_permission_required">GPS ट्रैकिंग के लिए सटीक लोकेशन अनुमति आवश्यक है।</string>
+    <string name="btn_rate_app">Google Play पर रेट करें</string>
+    <string name="dialog_location_perm_title">लोकेशन अनुमति आवश्यक है</string>
+    <string name="dialog_location_perm_rationale_msg">आपके Dawarich सर्वर पर वाहन का मार्ग रिकॉर्ड करने के लिए Dawarich Car Tracker को सटीक लोकेशन एक्सेस चाहिए।</string>
+    <string name="dialog_location_perm_settings_msg">लोकेशन अनुमति स्थायी रूप से अस्वीकार कर दी गई है। सटीक लोकेशन एक्सेस की अनुमति देने के लिए ऐप सेटिंग्स खोलें।</string>
+    <string name="dialog_bg_perm_settings_msg">बैकग्राउंड में ट्रैकिंग जारी रखने के लिए, ऐप सेटिंग्स खोलें और लोकेशन के लिए &quot;हर समय अनुमति दें&quot; चुनें।</string>
+    <string name="btn_open_settings">सेटिंग्स खोलें</string>
+    <string name="warning_insecure_http">चेतावनी: HTTP आपके क्रेडेंशियल और GPS लोकेशन को बिना एन्क्रिप्शन के भेजता है। जहाँ संभव हो HTTPS का उपयोग करें।</string>
 </resources>

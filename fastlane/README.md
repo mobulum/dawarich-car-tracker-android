@@ -1,29 +1,80 @@
-# Fastlane — Dawarich Car Tracker
+fastlane documentation
+----
 
-Fastlane automates building, uploading Play Store metadata (9 languages), graphics, and internal track releases for `com.mobulum.dawarichcartracker`.
+# Installation
 
-## Local Credentials Required (gitignored)
+Make sure you have the latest version of the Xcode command line tools installed:
 
-- `keystore.properties` (root) + upload keystore (`fastlane/dawarich-car-tracker-upload-key.keystore`)
-- `fastlane/play-store-credentials.json` (Google Play service account JSON)
-
-## Common Commands
-
-```bash
-# Run unit tests
-bundle exec fastlane test
-
-# Build & upload AAB to Internal Testing track
-bundle exec fastlane beta
-
-# Auto-increment versionCode, build & upload AAB
-bundle exec fastlane betainc
-
-# Upload Play Store texts only (all 9 locales)
-bundle exec fastlane storetexts
-
-# Upload texts, icon (512x512), featureGraphic (1024x500), and screenshots
-bundle exec fastlane store
+```sh
+xcode-select --install
 ```
 
-> **Note:** For a brand-new app in Google Play Console, upload the very first signed `app-release.aab` manually once in the Console UI to initialize the package before running automated Fastlane uploads.
+For _fastlane_ installation instructions, see [Installing _fastlane_](https://docs.fastlane.tools/#installing-fastlane)
+
+# Available Actions
+
+## Android
+
+### android test
+
+```sh
+[bundle exec] fastlane android test
+```
+
+Run unit tests
+
+### android frame
+
+```sh
+[bundle exec] fastlane android frame
+```
+
+Frame raw screenshots with localized marketing headlines
+
+### android screenshots
+
+```sh
+[bundle exec] fastlane android screenshots
+```
+
+Deploy screenshots to Google Play
+
+### android beta
+
+```sh
+[bundle exec] fastlane android beta
+```
+
+Deploy a new version to the Google Play Internal track
+
+### android betainc
+
+```sh
+[bundle exec] fastlane android betainc
+```
+
+Deploy a new version with auto-incremented versionCode
+
+### android storetexts
+
+```sh
+[bundle exec] fastlane android storetexts
+```
+
+Upload Play Store metadata texts
+
+### android store
+
+```sh
+[bundle exec] fastlane android store
+```
+
+Upload all store metadata, graphics (icon, feature graphic), and screenshots to Google Play
+
+----
+
+This README.md is auto-generated and will be re-generated every time [_fastlane_](https://fastlane.tools) is run.
+
+More information about _fastlane_ can be found on [fastlane.tools](https://fastlane.tools).
+
+The documentation of _fastlane_ can be found on [docs.fastlane.tools](https://docs.fastlane.tools).

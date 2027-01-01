@@ -11,7 +11,7 @@ data class QueuedPoint(
     val createdAtMs: Long,
 )
 
-class PointQueueDb(context: Context) :
+class PointQueueDb private constructor(context: Context) :
     SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
 
     override fun onConfigure(db: SQLiteDatabase) {
@@ -122,5 +122,13 @@ class PointQueueDb(context: Context) :
 
         const val MAX_POINTS = 100_000
         const val PRUNE_BATCH = 1_000
+
+        @Volatile
+        private var instance: PointQueueDb? = null
+
+        fun getInstance(context: Context): PointQueueDb =
+            instance ?: synchronized(this) {
+                instance ?: PointQueueDb(context.applicationContext).also { instance = it }
+            }
     }
 }

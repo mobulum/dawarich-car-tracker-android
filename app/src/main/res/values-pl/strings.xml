@@ -54,4 +54,11 @@
     <string name="error_otp_required">Podaj kod 2FA.</string>
     <string name="msg_otp_required">Wymagana weryfikacja dwuetapowa. Wpisz 6-cyfrowy kod.</string>
     <string name="error_location_permission_required">Do śledzenia GPS wymagane jest uprawnienie dokładnej lokalizacji.</string>
+    <string name="btn_rate_app">Oceń w Google Play</string>
+    <string name="dialog_location_perm_title">Wymagane uprawnienie lokalizacji</string>
+    <string name="dialog_location_perm_rationale_msg">Dawarich Car Tracker wymaga dostępu do dokładnej lokalizacji, aby zapisywać trasę pojazdu na Twoim serwerze Dawarich.</string>
+    <string name="dialog_location_perm_settings_msg">Uprawnienie lokalizacji zostało trwale odrzucone. Otwórz ustawienia aplikacji, aby zezwolić na dokładną lokalizację.</string>
+    <string name="dialog_bg_perm_settings_msg">Aby nadal śledzić w tle, otwórz ustawienia aplikacji i wybierz &quot;Zezwalaj zawsze&quot; dla lokalizacji.</string>
+    <string name="btn_open_settings">Otwórz ustawienia</string>
+    <string name="warning_insecure_http">Uwaga: protokół HTTP przesyła dane logowania i lokalizację GPS bez szyfrowania. Używaj HTTPS, gdy to możliwe.</string>
 </resources>

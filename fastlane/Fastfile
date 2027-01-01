@@ -6,6 +6,13 @@ platform :android do
     gradle(task: "testDebugUnitTest")
   end
 
+  desc "Frame raw screenshots with localized marketing headlines"
+  lane :frame do
+    generator = File.expand_path("~/git/mobulum/playstore-frames/frame_screenshots.mjs")
+    repo_root = File.expand_path("..", Dir.pwd)
+    sh("node", generator, "--repo", repo_root)
+  end
+
   desc "Deploy screenshots to Google Play"
   lane :screenshots do
     upload_to_play_store(
@@ -26,6 +33,7 @@ platform :android do
     upload_to_play_store(
       track: "internal",
       skip_upload_metadata: true,
+      skip_upload_changelogs: false,
       skip_upload_images: true,
       skip_upload_screenshots: true,
       skip_upload_aab: false,

@@ -12,6 +12,7 @@ class BootReceiver : BroadcastReceiver() {
         if (action !in SUPPORTED_ACTIONS) return
         if (!Prefs.isConfiguredAndEnabled(context)) return
         if (!TrackingService.hasLocationPermission(context)) return
+        if (!TrackingService.hasBackgroundLocationPermission(context)) return
 
         try {
             TrackingService.start(context)
@@ -26,8 +27,6 @@ class BootReceiver : BroadcastReceiver() {
         private val SUPPORTED_ACTIONS = setOf(
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
-            "android.intent.action.QUICKBOOT_POWERON",
-            "com.htc.intent.action.QUICKBOOT_POWERON",
         )
     }
 }

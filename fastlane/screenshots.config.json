@@ -1,0 +1,193 @@
+{
+  "appName": "Dawarich Car Tracker",
+  "packageName": "com.mobulum.dawarichcartracker",
+  "theme": "dawarich",
+  "fallbackLocale": "en-US",
+  "locales": ["en-US", "pl-PL", "de-DE", "es-ES", "fr-FR", "ja-JP", "zh-CN", "hi-IN", "ar"],
+  "deviceTypes": ["phoneScreenshots", "tenInchScreenshots"],
+  "slides": [
+    {
+      "output": "01_active_1hz.png",
+      "sourcePattern": "02_active_1hz",
+      "accent": "#10B981",
+      "copy": {
+        "en-US": {
+          "pill": "1 Hz GPS · Self-Hosted",
+          "top": "Track every drive",
+          "accent": "at 1 Hz precision",
+          "subtitle": "Real-time speed, accuracy & upload stats"
+        },
+        "pl-PL": {
+          "pill": "GPS 1 Hz · Self-Hosted",
+          "top": "Zapisuj każdą trasę",
+          "accent": "z dokładnością 1 Hz",
+          "subtitle": "Prędkość, precyzja i status wysyłki na żywo"
+        },
+        "de-DE": {
+          "pill": "1 Hz GPS · Self-Hosted",
+          "top": "Jede Fahrt erfassen",
+          "accent": "mit 1 Hz Präzision",
+          "subtitle": "Geschwindigkeit, Genauigkeit & Upload live"
+        },
+        "es-ES": {
+          "pill": "GPS 1 Hz · Self-Hosted",
+          "top": "Registra cada ruta",
+          "accent": "con precisión 1 Hz",
+          "subtitle": "Velocidad, precisión y envíos en vivo"
+        },
+        "fr-FR": {
+          "pill": "GPS 1 Hz · Auto-hébergé",
+          "top": "Suivez chaque trajet",
+          "accent": "avec précision 1 Hz",
+          "subtitle": "Vitesse, précision et envois en direct"
+        },
+        "ja-JP": {
+          "pill": "1 Hz GPS · セルフホスト",
+          "top": "すべてのドライブを",
+          "accent": "1 Hzの高精度で記録",
+          "subtitle": "速度・精度・送信状況をリアルタイム表示"
+        },
+        "zh-CN": {
+          "pill": "1 Hz GPS · 私有部署",
+          "top": "精准记录每段行程",
+          "accent": "1 Hz 高频定位",
+          "subtitle": "实时查看速度、精度与上传状态"
+        },
+        "hi-IN": {
+          "pill": "1 Hz GPS · सेल्फ-होस्टेड",
+          "top": "हर सफ़र को ट्रैक करें",
+          "accent": "1 Hz सटीकता के साथ",
+          "subtitle": "लाइव स्पीड, सटीकता और अपलोड स्थिति"
+        },
+        "ar": {
+          "pill": "GPS 1 Hz · استضافة ذاتية",
+          "top": "تتبّع كل رحلة",
+          "accent": "بدقة 1 Hz",
+          "subtitle": "السرعة والدقة وحالة الرفع مباشرة"
+        }
+      }
+    },
+    {
+      "output": "02_offline_buffer.png",
+      "sourcePattern": "03_offline_buffer",
+      "accent": "#F59E0B",
+      "copy": {
+        "en-US": {
+          "pill": "Offline GPS Buffer",
+          "top": "No signal?",
+          "accent": "Zero data lost",
+          "subtitle": "Queues GPS points & syncs automatically"
+        },
+        "pl-PL": {
+          "pill": "Bufor GPS offline",
+          "top": "Brak zasięgu?",
+          "accent": "Zero utraconych tras",
+          "subtitle": "Buforuje punkty i wysyła po powrocie sieci"
+        },
+        "de-DE": {
+          "pill": "Offline-GPS-Puffer",
+          "top": "Kein Netz?",
+          "accent": "Kein Datenverlust",
+          "subtitle": "Speichert Punkte lokal & sendet automatisch"
+        },
+        "es-ES": {
+          "pill": "Búfer GPS sin conexión",
+          "top": "¿Sin señal?",
+          "accent": "Cero datos perdidos",
+          "subtitle": "Guarda puntos y sincroniza al reconectar"
+        },
+        "fr-FR": {
+          "pill": "Tampon GPS hors ligne",
+          "top": "Pas de réseau ?",
+          "accent": "Aucune donnée perdue",
+          "subtitle": "Met en cache et synchronise automatiquement"
+        },
+        "ja-JP": {
+          "pill": "オフラインGPSバッファ",
+          "top": "圏外でも安心",
+          "accent": "データを一切失わない",
+          "subtitle": "記録を一時保存し、接続後に自動送信"
+        },
+        "zh-CN": {
+          "pill": "离线 GPS 缓存",
+          "top": "没有信号？",
+          "accent": "行程数据零丢失",
+          "subtitle": "离线缓存定位点，联网后自动同步"
+        },
+        "hi-IN": {
+          "pill": "ऑफ़लाइन GPS बफ़र",
+          "top": "नेटवर्क नहीं है?",
+          "accent": "कोई डेटा नहीं खोएगा",
+          "subtitle": "पॉइंट्स सेव कर अपने आप सिंक करता है"
+        },
+        "ar": {
+          "pill": "تخزين GPS مؤقت بدون إنترنت",
+          "top": "لا توجد إشارة؟",
+          "accent": "لا فقدان للبيانات",
+          "subtitle": "يحفظ النقاط ويرسلها تلقائيًا عند الاتصال"
+        }
+      }
+    },
+    {
+      "output": "03_login.png",
+      "sourcePattern": "01_login",
+      "accent": "#10B981",
+      "copy": {
+        "en-US": {
+          "pill": "Private · Self-Hosted",
+          "top": "Your own",
+          "accent": "Dawarich server",
+          "subtitle": "Connect in seconds with email or API key"
+        },
+        "pl-PL": {
+          "pill": "Prywatny · Self-Hosted",
+          "top": "Twój własny",
+          "accent": "serwer Dawarich",
+          "subtitle": "Połącz w sekundę mailem lub kluczem API"
+        },
+        "de-DE": {
+          "pill": "Privat · Self-Hosted",
+          "top": "Dein eigener",
+          "accent": "Dawarich-Server",
+          "subtitle": "Schnell verbinden per E-Mail oder API-Key"
+        },
+        "es-ES": {
+          "pill": "Privado · Self-Hosted",
+          "top": "Tu propio",
+          "accent": "servidor Dawarich",
+          "subtitle": "Conecta en segundos con correo o clave API"
+        },
+        "fr-FR": {
+          "pill": "Privé · Auto-hébergé",
+          "top": "Votre propre",
+          "accent": "serveur Dawarich",
+          "subtitle": "Connexion rapide par e-mail ou clé API"
+        },
+        "ja-JP": {
+          "pill": "プライベート · セルフホスト",
+          "top": "あなた専用の",
+          "accent": "Dawarichサーバー",
+          "subtitle": "メールまたはAPIキーで簡単接続"
+        },
+        "zh-CN": {
+          "pill": "私密 · 私有部署",
+          "top": "连接你自己的",
+          "accent": "Dawarich 服务器",
+          "subtitle": "使用邮箱或 API 密钥快速登录"
+        },
+        "hi-IN": {
+          "pill": "प्राइवेट · सेल्फ-होस्टेड",
+          "top": "आपका अपना",
+          "accent": "Dawarich सर्वर",
+          "subtitle": "ईमेल या API की से सेकंडों में जुड़ें"
+        },
+        "ar": {
+          "pill": "خاص · استضافة ذاتية",
+          "top": "خادمك الخاص",
+          "accent": "Dawarich",
+          "subtitle": "اتصل بسرعة عبر البريد أو مفتاح API"
+        }
+      }
+    }
+  ]
+}
